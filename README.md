@@ -23,10 +23,10 @@
 - **UniCoins Cap**: Native campus balance strictly capped at `5,000` UniCoins max to prevent inflationary abuse.
 - **Profile Synchronization**: Real-time Firestore sync of student branches, avatar, and peer reputation badges.
 
-### 2. DareDrop Arena & 30-Minute Midnight Rotations
-- **Campus Dares**: 6 auto-rotating campus challenges (NPC Challenge, Developer Reaction, $10M Raise Dance, ETHGlobal Meme, Startup Pitch, Cross-College Dev Connect).
-- **0G Private Computer AI Verification**: Automated computer vision & audio verification awarding +25 UniCoins automatically upon proof inspection.
-- **Public Streaming Storage**: Media stream uploads backed by Firebase Storage HTTPS pipelines.
+### 2. DareDrop Arena
+- Six campus challenges rotate every 30 minutes.
+- Choose an MP4, MOV, or WebM file up to 100 MB, preview it, and upload it to Firebase Storage. A successful upload shows an entry ID.
+- The web app uses Firebase Anonymous Authentication for uploads. Storage rules limit reads and writes to the owner. The app does not publish entries or automatically award prizes.
 
 ### 3. SpeedLink 1080p WebRTC Matchmaking
 - **KStream ⚡ Mesh**: 1080p 30 FPS peer-to-peer WebRTC video networking with ephemeral signaling.
@@ -110,6 +110,11 @@
    firebase login
    firebase deploy --only hosting
    ```
+
+### Enable DareDrop uploads
+
+1. In Firebase Console, open the project that hosts the site, provision its default Cloud Storage bucket, and enable the **Anonymous** sign-in provider.
+2. Deploy the rules alongside Hosting with `firebase deploy --only storage,hosting --project PROJECT_ID`. Use the project ID served by `/__/firebase/init.json` on the target domain. The upload code reads this same configuration at runtime.
 
 ---
 

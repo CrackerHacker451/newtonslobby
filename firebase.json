@@ -2,11 +2,15 @@
   "database": {
     "rules": "database.rules.json"
   },
+  "storage": {
+    "rules": "storage.rules"
+  },
   "hosting": {
     "public": ".",
     "ignore": [
       "firebase.json",
       "firestore.rules",
+      "storage.rules",
       "database.rules.json",
       "**/node_modules/**",
       "**/.git/**",

@@ -2754,6 +2754,13 @@
       margin-top: auto;
     }
 
+    .proof-upload-form { display: grid; gap: .6rem; }
+    .proof-upload-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+    .proof-upload-actions [hidden] { display: none; }
+    #proof-file-help, #proof-upload-status { color: var(--c-text-secondary); font-size: .85rem; }
+    #proof-upload-status { overflow-wrap: anywhere; }
+    #proof-upload-progress { width: 100%; accent-color: var(--c-cyan); }
+
     /* Proof video recording box */
     .proof-video-box {
       width: 100%;
@@ -3683,7 +3690,7 @@
           </div>
 
           <button class="submit-proof-btn" onclick="openProofModal()">
-            <span>Preview a video</span>
+            <span>Submit a video</span>
           </button>
         </div>
 
@@ -4073,13 +4080,23 @@
   <div class="modal-backdrop" id="modal-proof">
     <div class="modal-box">
       <button class="modal-close-btn" onclick="closeModal('modal-proof')">✕</button>
-      <h3 class="modal-title">Preview a challenge video</h3>
-      <p class="modal-subtitle">Choose a video from your device. It plays in this browser and stays on your device.</p>
-      <label class="video-file-label">Video file
-        <input type="file" id="proof-video-file" class="cyber-input" accept="video/*" onchange="previewProofVideo(event)">
-      </label>
-      <video id="proof-recorded-video" class="proof-preview" controls playsinline hidden
-             onerror="if (this.hasAttribute('src')) showToast('error', 'Video could not play', 'Try a video format supported by this browser.')"></video>
+      <h3 class="modal-title">Submit a challenge video</h3>
+      <p class="modal-subtitle" id="proof-challenge"></p>
+      <form class="proof-upload-form" onsubmit="submitProofVideo(event)">
+        <label class="video-file-label">Video file
+          <input type="file" id="proof-video-file" class="cyber-input"
+                 aria-describedby="proof-file-help" accept=".mp4,.mov,.webm,video/mp4,video/quicktime,video/webm"
+                 onchange="previewProofVideo(event)">
+        </label>
+        <p id="proof-file-help">MP4, MOV, or WebM up to 100 MB. Your video is sent to DareDrop when you choose Upload video.</p>
+        <div class="proof-upload-actions">
+          <button type="submit" class="dashboard-btn dashboard-btn-primary" id="proof-upload-button" disabled>Upload video</button>
+          <button type="button" class="dashboard-btn" id="proof-cancel-button" onclick="cancelProofUpload()" hidden>Cancel upload</button>
+        </div>
+        <progress id="proof-upload-progress" max="100" aria-label="Video upload progress" hidden></progress>
+        <p id="proof-upload-status" role="status"></p>
+      </form>
+      <video id="proof-recorded-video" class="proof-preview" controls playsinline preload="metadata" hidden></video>
     </div>
   </div>
 
@@ -4879,6 +4896,7 @@
     ];
 
     let activeDareIndex = -1;
+    let selectedDare;
 
     function renderDaresGrid(currentIndex) {
       const grid = document.getElementById('dares-grid');
@@ -4893,6 +4911,7 @@
 
     function selectDare(idx) {
       const dare = OFFICIAL_DARES[idx];
+      selectedDare = dare;
       document.querySelectorAll('#dares-grid .dare-card').forEach((button, index) => {
         button.setAttribute('aria-pressed', String(idx === index));
       });
@@ -4926,8 +4945,6 @@
 
     setInterval(updateDareRotation, 1000);
     updateDareRotation();
-
-    // Recent Proofs Feed
 
     /* ──────────────────────────────────────────────────────────────────────
        8. CAMPUS STUDY VAULT (Arkiv Network DB-Chain & Swarm Storage)
@@ -5529,10 +5546,7 @@
       modal.classList.remove('active');
       modal.inert = false;
       if (modalId === 'modal-pdf') clearPdfPreview();
-      if (modalId === 'modal-proof') {
-        clearProofPreview();
-        document.getElementById('proof-video-file').value = '';
-      }
+      if (modalId === 'modal-proof') resetProofUpload();
       if (modalId === 'modal-auth') afterProfileSave = null;
       const next = modalStack[index];
       if (next && modal.contains(next.opener)) next.opener = opener;
@@ -5577,7 +5591,11 @@
     });
 
     function openWorldIdModal() { openModal('modal-worldid'); }
-    function openProofModal() { openModal('modal-proof'); }
+    function openProofModal() {
+      proofDare = selectedDare;
+      document.getElementById('proof-challenge').textContent = proofDare.title;
+      openModal('modal-proof');
+    }
     function openPrivacyModal() { showToast('info', 'Zero-Knowledge Privacy', 'Iris hashes are converted to cryptographic nullifiers. No biometric data ever leaves your device.'); }
     function openTermsModal() { showToast('info', 'Campus Terms', 'Adhere to university honor codes, respectful squad conduct, and academic integrity.'); }
 
@@ -7396,27 +7414,124 @@
       result.hidden = false;
     }
 
+    const PROOF_SIZE_LIMIT = 100 * 1024 * 1024;
+    const PROOF_VIDEO_TYPES = { mp4: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm' };
+    const proofInput = document.getElementById('proof-video-file');
+    const proofPlayer = document.getElementById('proof-recorded-video');
+    const proofUploadButton = document.getElementById('proof-upload-button');
+    const proofCancelButton = document.getElementById('proof-cancel-button');
+    const proofProgress = document.getElementById('proof-upload-progress');
+    const proofStatus = document.getElementById('proof-upload-status');
+    let proofDare;
+    let proofSelection = null;
     let proofVideoUrl = null;
+    let proofUpload = null;
 
     function clearProofPreview() {
       if (!proofVideoUrl) return;
-      const video = document.getElementById('proof-recorded-video');
-      video.pause();
-      video.removeAttribute('src');
-      video.load();
-      video.hidden = true;
+      proofPlayer.pause();
+      proofPlayer.removeAttribute('src');
+      proofPlayer.load();
+      proofPlayer.hidden = true;
       URL.revokeObjectURL(proofVideoUrl);
       proofVideoUrl = null;
     }
 
+    function setProofUploadControls() {
+      proofInput.disabled = Boolean(proofUpload);
+      proofUploadButton.disabled = Boolean(proofUpload) || !proofSelection;
+      proofCancelButton.hidden = !proofUpload;
+      proofProgress.hidden = !proofUpload;
+    }
+
+    function resetProofUpload() {
+      proofUpload?.abort();
+      proofUpload = null;
+      proofSelection = null;
+      proofInput.value = '';
+      proofStatus.textContent = '';
+      clearProofPreview();
+      setProofUploadControls();
+    }
+
     function previewProofVideo(event) {
       clearProofPreview();
+      proofSelection = null;
+      proofStatus.textContent = '';
       const file = event.target.files[0];
-      if (!file) return;
-      proofVideoUrl = URL.createObjectURL(file);
-      const video = document.getElementById('proof-recorded-video');
-      video.src = proofVideoUrl;
-      video.hidden = false;
+      if (file) {
+        const extension = file.name.split('.').pop().toLowerCase();
+        const contentType = Object.hasOwn(PROOF_VIDEO_TYPES, extension) ? PROOF_VIDEO_TYPES[extension] : null;
+        if (!contentType || file.size === 0 || file.size > PROOF_SIZE_LIMIT) {
+          proofInput.value = '';
+          proofStatus.textContent = 'Choose a non-empty MP4, MOV, or WebM file up to 100 MB.';
+        } else {
+          proofSelection = { file, contentType, entryId: crypto.randomUUID() };
+          proofVideoUrl = URL.createObjectURL(file);
+          proofPlayer.src = proofVideoUrl;
+          proofPlayer.hidden = false;
+        }
+      }
+      setProofUploadControls();
+    }
+
+    proofPlayer.addEventListener('error', () => {
+      if (proofPlayer.hasAttribute('src')) {
+        showToast('info', 'Preview unavailable', 'This browser cannot play the preview. You can still upload the selected file.');
+      }
+    });
+
+    function cancelProofUpload() {
+      proofUpload?.abort();
+      proofUpload = null;
+      proofStatus.textContent = 'Upload canceled. Your file is still selected.';
+      setProofUploadControls();
+      proofUploadButton.focus();
+    }
+
+    async function submitProofVideo(event) {
+      event.preventDefault();
+      if (proofUpload || !proofSelection) return;
+
+      const controller = new AbortController();
+      proofUpload = controller;
+      const { file, contentType, entryId } = proofSelection;
+      const dareId = proofDare.id;
+      proofProgress.removeAttribute('value');
+      proofStatus.textContent = 'Connecting to DareDrop…';
+      setProofUploadControls();
+      proofCancelButton.focus();
+
+      try {
+        const { uploadChallengeVideo } = await import('./daredrop-upload.js');
+        await uploadChallengeVideo({
+          file, contentType, dareId, entryId,
+          signal: controller.signal,
+          onProgress: fraction => {
+            if (proofUpload !== controller) return;
+            const percent = Math.floor(fraction * 100);
+            proofProgress.value = percent;
+            proofStatus.textContent = fraction < 1 ? `Uploading video… ${percent}%` : 'Finishing upload…';
+          }
+        });
+        if (proofUpload !== controller) return;
+        proofSelection = null;
+        proofStatus.textContent = `Video uploaded. Entry ID: ${entryId}`;
+      } catch (error) {
+        if (proofUpload !== controller) return;
+        const unavailable = ['daredrop/unavailable', 'storage/bucket-not-found', 'storage/project-not-found', 'storage/object-not-found',
+          'auth/operation-not-allowed', 'auth/admin-restricted-operation'].includes(error.code);
+        proofStatus.textContent = unavailable
+          ? 'DareDrop uploads are unavailable right now. Your video is still selected.'
+          : 'The video could not upload. Check your connection and try again.';
+      } finally {
+        if (proofUpload === controller) {
+          proofUpload = null;
+          setProofUploadControls();
+          if (proofSelection) proofUploadButton.focus();
+          else proofInput.focus();
+        }
+      }
     }
 
     // 3D Lanyard Card tilt effect on mousemove, touch drag, and device gyro

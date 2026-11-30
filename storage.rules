@@ -1,0 +1,19 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /daredrop-entries/{uid}/{dareId}/{entryId} {
+      function isOwner() {
+        return request.auth != null && request.auth.uid == uid;
+      }
+
+      allow get, delete: if isOwner();
+      allow create, update: if isOwner()
+        && dareId.matches('[1-6]')
+        && entryId.matches('[0-9a-f-]{36}')
+        && request.resource.size > 0
+        && request.resource.size <= 100 * 1024 * 1024
+        && request.resource.contentType in ['video/mp4', 'video/quicktime', 'video/webm']
+        && request.resource.contentDisposition == 'attachment';
+    }
+  }
+}

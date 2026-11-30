@@ -15,7 +15,11 @@
       "**/node_modules/**",
       "**/.git/**",
       "newtonslobby.apk",
-      "*.apk"
+      "*.apk",
+      "app.js",
+      "real_data_constants.js",
+      "index.html.web3_upgrade",
+      "server/**"
     ],
     "rewrites": [
       {
@@ -59,5 +63,8 @@
         ]
       }
     ]
+  },
+  "firestore": {
+    "rules": "firestore.rules"
   }
 }

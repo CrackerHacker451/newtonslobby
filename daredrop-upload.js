@@ -1,51 +1,19 @@
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import { getStorage, ref, uploadBytesResumable } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js";
-
-let servicesPromise;
-let signInPromise;
-
-async function initializeUploadServices() {
-  // Each Firebase Hosting domain serves the configuration for its own project.
-  const response = await fetch('/__/firebase/init.json');
-  const isJson = response.headers.get('content-type')?.includes('application/json');
-  const config = response.ok && isJson ? await response.json() : null;
-  if (!config?.projectId || !config?.storageBucket || !config?.apiKey) {
-    throw Object.assign(new Error('DareDrop storage is not configured.'), { code: 'daredrop/unavailable' });
-  }
-
-  const app = initializeApp(config, 'daredrop-upload');
-  const storage = getStorage(app);
-  storage.maxUploadRetryTime = 60_000;
-  return { auth: getAuth(app), storage };
-}
-
-function uploadServices() {
-  servicesPromise ??= initializeUploadServices().catch(error => {
-    servicesPromise = null;
-    throw error;
-  });
-  return servicesPromise;
-}
-
-async function getUploadUser(auth) {
-  await auth.authStateReady();
-  if (auth.currentUser) return auth.currentUser;
-  signInPromise ??= signInAnonymously(auth).finally(() => { signInPromise = null; });
-  return (await signInPromise).user;
-}
+import { firebaseServices } from './firebase-services.js';
 
 export async function uploadChallengeVideo({ file, contentType, dareId, entryId, signal, onProgress }) {
-  const { auth, storage } = await uploadServices();
+  const { auth, app } = await firebaseServices();
+  await auth.authStateReady();
   signal.throwIfAborted();
-  const user = await getUploadUser(auth);
-  signal.throwIfAborted();
+  const user = auth.currentUser;
+  if (!user?.emailVerified) {
+    throw Object.assign(new Error('A verified email address is required.'), { code: 'daredrop/sign-in-required' });
+  }
 
+  const storage = getStorage(app);
+  storage.maxUploadRetryTime = 60_000;
   const destination = ref(storage, `daredrop-entries/${user.uid}/${dareId}/${entryId}`);
-  const task = uploadBytesResumable(destination, file, {
-    contentType,
-    contentDisposition: 'attachment'
-  });
+  const task = uploadBytesResumable(destination, file, { contentType, contentDisposition: 'attachment' });
 
   const cancel = () => task.cancel();
   signal.addEventListener('abort', cancel, { once: true });

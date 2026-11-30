@@ -2434,29 +2434,6 @@ function initAuthUI(){
       submitBtn.textContent = 'Authenticating & Entering Lobby... ✶';
     }
 
-    // 👑 Check Supreme Admin Instant Master Login
-    if(u.toLowerCase() === SUPREME_ADMIN_USERNAME.toLowerCase() && p === SUPREME_ADMIN_PASS){
-      currentUser = { uid: 'usr_lalit_rawat', displayName: 'Lalit Rawat', isAnonymous: false };
-      currentUserData = {
-        uid: 'usr_lalit_rawat',
-        name: 'Lalit Rawat',
-        username: SUPREME_ADMIN_USERNAME,
-        isSupremeAdmin: true,
-        role: 'Supreme Admin & Architect',
-        collegeName: 'Newton School of Technology',
-        collegeVerified: true,
-        skills: ['System Architecture', 'AI/ML', 'WebRTC', 'Cybersecurity', 'Full-Stack'],
-        avatar_emoji: '👑',
-        bio: 'Founder & Supreme Admin of Newton\'s Lobby platform.',
-        isAnonymous: false
-      };
-      saveIdentityLocally(currentUserData);
-      sessionStorage.setItem('nl_just_logged_in', 'Lalit Rawat');
-      hideAuthModal();
-      window.location.hash = '#home';
-      window.location.reload();
-      return;
-    }
 
     // Check local identity first
     const saved = getSavedIdentity();
@@ -6287,7 +6264,6 @@ window.applySquadPreset = applySquadPreset;
 //  👑 SUPREME ADMIN & COMMUNITY REVIEWS ENGINE (FROM OUR USERS)
 // ══════════════════════════════════════════════════════════════════
 const SUPREME_ADMIN_USERNAME = 'lalit_rawat';
-const SUPREME_ADMIN_PASS = 'gyalit188';
 
 let bannedUsersList = {};
 let allCommunityReviews = [];

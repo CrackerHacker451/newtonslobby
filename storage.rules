@@ -8,6 +8,7 @@ service firebase.storage {
 
       allow get, delete: if isOwner();
       allow create, update: if isOwner()
+        && request.auth.token.email_verified == true
         && dareId.matches('[1-6]')
         && entryId.matches('[0-9a-f-]{36}')
         && request.resource.size > 0

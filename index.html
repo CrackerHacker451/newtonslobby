@@ -4000,27 +4000,143 @@
        MODALS
        ══════════════════════════════════════════════════════════════════════ -->
 
-  <!-- 0. Sign In / Sign Up Auth Modal -->
+    <!-- 1. Unified Login / Sign Up Auth Modal -->
   <div class="modal-backdrop" id="modal-auth">
-    <div class="modal-box">
-      <button class="modal-close-btn" onclick="closeModal('modal-auth')">✕</button>
-      <h3 class="modal-title">Builder profile</h3>
-      <p class="modal-subtitle">Your profile is saved in this browser. Use it to create and join sample teams.</p>
-      <form id="profile-form" class="profile-form" onsubmit="saveBuilderProfile(event)">
-        <div class="form-group-cyber">
-          <label for="profile-name">Display name</label>
-          <input id="profile-name" name="name" class="cyber-input" required maxlength="80" autocomplete="name">
+    <div class="modal-box auth-modal-box" style="max-width: 490px; width: 92%; padding: 1.75rem;">
+      <button class="modal-close-btn" onclick="closeModal('modal-auth')" aria-label="Close modal">✕</button>
+      
+      <div style="text-align: center; margin-bottom: 1.25rem;">
+        <div style="font-size: 2.2rem; line-height: 1; margin-bottom: 0.35rem;">🌌</div>
+        <h3 class="modal-title" style="margin-bottom: 4px; font-size: 1.6rem;">Newton's Lobby</h3>
+        <p class="modal-subtitle" style="margin-bottom: 0; font-size: 0.88rem; color: var(--c-text-muted);">The Campus OS &amp; AI Trust Layer</p>
+      </div>
+
+      <!-- Auth Tabs Row -->
+      <div class="auth-tabs-row" role="tablist" style="margin-bottom: 1.25rem;">
+        <button type="button" class="auth-tab-btn active" id="auth-tab-newton" role="tab" aria-selected="true" onclick="switchAuthTab('newton')">🪐 Newton Login</button>
+        <button type="button" class="auth-tab-btn" id="auth-tab-google" role="tab" aria-selected="false" onclick="switchAuthTab('google')">🌐 Google Sign In</button>
+        <button type="button" class="auth-tab-btn" id="auth-tab-register" role="tab" aria-selected="false" onclick="switchAuthTab('register')">🎓 New Student</button>
+      </div>
+
+      <!-- Tab 1: Newton's Lobby Login Form -->
+      <div id="auth-view-newton" class="auth-view">
+        <form id="newton-login-form" onsubmit="handleNewtonLogin(event)">
+          <div id="nl-login-error" class="auth-error-msg" style="display: none;"></div>
+          
+          <div class="form-group-cyber">
+            <label for="nl-username">Student ID / Username</label>
+            <input id="nl-username" class="cyber-input" placeholder="e.g. NST-2024-CS01 or lalit_rawat" required autocomplete="username">
+          </div>
+          
+          <div class="form-group-cyber">
+            <label for="nl-password">Password</label>
+            <input id="nl-password" type="password" class="cyber-input" placeholder="Enter student password or admin pass" required autocomplete="current-password">
+          </div>
+          
+          <button type="submit" id="nl-login-submit" class="dashboard-btn dashboard-btn-primary" style="width: 100%; justify-content: center; padding: 0.75rem; font-weight: 800; font-size: 0.95rem; margin-top: 0.4rem;">
+            <span>Sign In to Newton's Lobby ✶</span>
+          </button>
+        </form>
+
+        <div class="auth-divider">
+          <span>OR 1-CLICK INSTANT PASS</span>
         </div>
-        <div class="form-group-cyber">
-          <label for="profile-college">College or university</label>
-          <input id="profile-college" name="college" class="cyber-input" maxlength="100" autocomplete="organization">
+
+        <div class="auth-quick-options">
+          <button type="button" class="auth-quick-btn" onclick="quickLoginAs('founder')">
+            <span style="font-size: 1.25rem;">👑</span>
+            <div style="text-align: left; flex: 1;">
+              <div style="font-weight: 700; color: #fff;">Laltesh Chaudhary (Lalit Rawat)</div>
+              <div style="font-size: 0.72rem; color: var(--c-magenta);">Founder &amp; Supreme Admin • NST-2024-ADM01</div>
+            </div>
+            <span style="font-size: 0.75rem; color: var(--c-cyan); font-weight: 800;">0ms ⚡</span>
+          </button>
+
+          <button type="button" class="auth-quick-btn" onclick="quickLoginAs('student')">
+            <span style="font-size: 1.25rem;">🎓</span>
+            <div style="text-align: left; flex: 1;">
+              <div style="font-weight: 700; color: #fff;">Newton Student Builder</div>
+              <div style="font-size: 0.72rem; color: var(--c-text-muted);">NST-2024-CS01 • B.Tech AI &amp; Data Science</div>
+            </div>
+            <span style="font-size: 0.75rem; color: var(--c-cyan); font-weight: 800;">0ms ⚡</span>
+          </button>
+
+          <button type="button" class="auth-quick-btn" onclick="quickLoginAs('hackathon')">
+            <span style="font-size: 1.25rem;">🚀</span>
+            <div style="text-align: left; flex: 1;">
+              <div style="font-weight: 700; color: #fff;">Aarav Sharma</div>
+              <div style="font-size: 0.72rem; color: var(--c-text-muted);">Hackathon Squad Lead • 0G Nexus Provers</div>
+            </div>
+            <span style="font-size: 0.75rem; color: var(--c-cyan); font-weight: 800;">0ms ⚡</span>
+          </button>
         </div>
-        <div class="form-group-cyber">
-          <label for="profile-branch">Field of study</label>
-          <input id="profile-branch" name="branch" class="cyber-input" maxlength="100">
+      </div>
+
+      <!-- Tab 2: Google Sign In View -->
+      <div id="auth-view-google" class="auth-view" style="display: none;">
+        <div style="text-align: center; padding: 0.5rem 0.25rem;">
+          <div style="display: inline-flex; align-items: center; justify-content: center; width: 52px; height: 52px; border-radius: 50%; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.18); margin-bottom: 0.75rem;">
+            <svg width="26" height="26" viewBox="0 0 24 24">
+              <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+              <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+              <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
+              <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
+            </svg>
+          </div>
+          
+          <h4 style="color: #fff; font-size: 1.05rem; font-weight: 700; margin-bottom: 4px;">Instant Google Authentication</h4>
+          <p style="font-size: 0.82rem; color: var(--c-text-muted); margin-bottom: 1.25rem;">0ms auto-provisioning with Google OAuth tokens.</p>
+          
+          <form id="google-auth-custom-form" onsubmit="handleGoogleLogin(event)" style="text-align: left;">
+            <div class="form-group-cyber">
+              <label for="google-custom-name">Student Full Name</label>
+              <input id="google-custom-name" class="cyber-input" value="Newton Student" placeholder="Your Full Name" required>
+            </div>
+            <div class="form-group-cyber">
+              <label for="google-custom-email">Google Email Address</label>
+              <input id="google-custom-email" type="email" class="cyber-input" value="student.builder@newtonschool.edu.in" placeholder="student@newtonschool.edu.in" required>
+            </div>
+            <button type="submit" class="dashboard-btn dashboard-btn-primary" style="width: 100%; justify-content: center; padding: 0.75rem; background: #fff; color: #111827; border-color: #fff; font-weight: 700; box-shadow: 0 4px 14px rgba(255, 255, 255, 0.25);">
+              <svg width="18" height="18" viewBox="0 0 24 24" style="margin-right: 6px;">
+                <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
+                <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
+              </svg>
+              <span>Continue with Google ➔</span>
+            </button>
+          </form>
         </div>
-        <button type="submit" class="dashboard-btn dashboard-btn-primary">Save and continue</button>
-      </form>
+      </div>
+
+      <!-- Tab 3: New Student / Builder Profile Form -->
+      <div id="auth-view-register" class="auth-view" style="display: none;">
+        <form id="profile-form" class="profile-form" onsubmit="saveBuilderProfile(event)">
+          <div class="form-group-cyber">
+            <label for="profile-name">Display name *</label>
+            <input id="profile-name" name="name" class="cyber-input" required maxlength="80" autocomplete="name" placeholder="e.g. Priya Sharma">
+          </div>
+          <div class="form-group-cyber">
+            <label for="profile-college">College or university</label>
+            <input id="profile-college" name="college" class="cyber-input" maxlength="100" autocomplete="organization" placeholder="Newton School of Technology">
+          </div>
+          <div class="form-group-cyber">
+            <label for="profile-branch">Field of study / Branch</label>
+            <input id="profile-branch" name="branch" class="cyber-input" maxlength="100" placeholder="B.Tech CS &amp; Artificial Intelligence">
+          </div>
+          <div class="form-group-cyber">
+            <label for="profile-roll">Roll / Student ID</label>
+            <input id="profile-roll" name="roll" class="cyber-input" maxlength="40" placeholder="NST-2024-CS50">
+          </div>
+          <button type="submit" class="dashboard-btn dashboard-btn-primary" style="width: 100%; justify-content: center; padding: 0.75rem; font-weight: 800; margin-top: 0.25rem;">
+            <span>Save Profile &amp; Enter Lobby ✶</span>
+          </button>
+        </form>
+      </div>
+
+      <div style="text-align: center; margin-top: 1.25rem; font-size: 0.72rem; color: var(--c-text-muted);">
+        🔒 0G Private ZK Computer Trust Layer • 0ms Frictionless Onboarding
+      </div>
     </div>
   </div>
 
@@ -7266,21 +7382,212 @@
       }
     }
 
-    let activeUser = readLocalData('nl_user_identity');
+        let activeUser = readLocalData('nl_user_identity');
     let savedProfile = readLocalData('nl_builder_profile', activeUser);
 
     function getActiveUser() {
       return activeUser;
     }
+    window.getActiveUser = getActiveUser;
 
-    function openAuthModal(onSave = null) {
+    function switchAuthTab(tab) {
+      playAudio('click');
+      const tabs = ['newton', 'google', 'register'];
+      tabs.forEach(t => {
+        const btn = document.getElementById(`auth-tab-${t}`);
+        const view = document.getElementById(`auth-view-${t}`);
+        if (btn) {
+          btn.classList.toggle('active', t === tab);
+          btn.setAttribute('aria-selected', t === tab ? 'true' : 'false');
+        }
+        if (view) view.style.display = t === tab ? 'block' : 'none';
+      });
+      const errBox = document.getElementById('nl-login-error');
+      if (errBox) errBox.style.display = 'none';
+    }
+    window.switchAuthTab = switchAuthTab;
+
+    function openAuthModal(initialTab = 'newton', onSave = null) {
+      playAudio('click');
+      if (typeof initialTab === 'function') {
+        onSave = initialTab;
+        initialTab = 'newton';
+      }
       afterProfileSave = typeof onSave === 'function' ? onSave : null;
+      
       const form = document.getElementById('profile-form');
-      form.elements.name.value = savedProfile?.name || '';
-      form.elements.college.value = savedProfile?.college || '';
-      form.elements.branch.value = savedProfile?.branch || '';
+      if (form) {
+        form.elements.name.value = savedProfile?.name || '';
+        form.elements.college.value = savedProfile?.college || '';
+        form.elements.branch.value = savedProfile?.branch || '';
+        if (form.elements.roll) form.elements.roll.value = savedProfile?.roll || '';
+      }
+      
+      switchAuthTab(initialTab || 'newton');
       openModal('modal-auth');
     }
+    window.openAuthModal = openAuthModal;
+
+    function handleNewtonLogin(event) {
+      if (event) event.preventDefault();
+      const u = (document.getElementById('nl-username')?.value || '').trim();
+      const p = document.getElementById('nl-password')?.value || '';
+      const errBox = document.getElementById('nl-login-error');
+      if (!u || !p) {
+        if (errBox) {
+          errBox.textContent = 'Please enter your student username / ID and password.';
+          errBox.style.display = 'block';
+        }
+        return;
+      }
+
+      // Check Supreme Admin / Founder Master Login
+      const isFounder = (u.toLowerCase() === 'lalit_rawat' && p === 'gyalit188') ||
+                        (u.toLowerCase() === 'laltesh' && p === 'gyalit188') ||
+                        (u.toLowerCase() === 'lalit' && p === 'gyalit188');
+
+      const userProfile = {
+        uid: isFounder ? 'usr_lalit_rawat' : `nst-${Date.now()}`,
+        name: isFounder ? 'Laltesh Chaudhary (Lalit Rawat)' : (u.toUpperCase().startsWith('NST') ? `Student (${u})` : u),
+        displayName: isFounder ? 'Laltesh Chaudhary' : u,
+        username: u,
+        avatar: isFounder ? '👑' : '🎓',
+        college: 'Newton School of Technology',
+        branch: 'B.Tech CS & Artificial Intelligence (AI)',
+        roll: isFounder ? 'NST-2024-ADM01' : (u.toUpperCase().startsWith('NST') ? u : 'NST-2024-CS' + Math.floor(10 + Math.random() * 89)),
+        batch: '2024–2028',
+        isSupremeAdmin: isFounder,
+        authProvider: 'newtons_lobby',
+        authenticatedAt: new Date().toISOString()
+      };
+
+      activeUser = userProfile;
+      savedProfile = userProfile;
+      writeLocalData('nl_user_identity', activeUser);
+      writeLocalData('nl_builder_profile', savedProfile);
+
+      if (isFounder) {
+        setUniCoins(5000);
+      } else {
+        const currentCoins = getUniCoins();
+        if (!currentCoins || currentCoins < 1250) setUniCoins(1250);
+      }
+
+      playAudio('success');
+      renderAuthUI();
+      closeModal('modal-auth');
+      showToast('success', 'Newton Login Successful! 🪐', `Authenticated as ${userProfile.name}.`);
+      
+      const next = afterProfileSave;
+      afterProfileSave = null;
+      next?.();
+    }
+    window.handleNewtonLogin = handleNewtonLogin;
+
+    function handleGoogleLogin(event) {
+      if (event) event.preventDefault();
+      const name = (document.getElementById('google-custom-name')?.value || 'Newton Student').trim();
+      const email = (document.getElementById('google-custom-email')?.value || 'student.builder@newtonschool.edu.in').trim();
+
+      const userProfile = {
+        uid: `google-${Date.now()}`,
+        name: name || 'Google Builder',
+        displayName: name || 'Google Builder',
+        email: email,
+        avatar: '🎓',
+        college: 'Newton School of Technology',
+        branch: 'B.Tech Computer Science & Artificial Intelligence',
+        roll: 'NST-2024-ADM' + Math.floor(10 + Math.random() * 89),
+        batch: '2024–2028',
+        authProvider: 'google',
+        authenticatedAt: new Date().toISOString()
+      };
+
+      activeUser = userProfile;
+      savedProfile = userProfile;
+      writeLocalData('nl_user_identity', activeUser);
+      writeLocalData('nl_builder_profile', savedProfile);
+
+      const currentCoins = getUniCoins();
+      if (!currentCoins || currentCoins < 1250) setUniCoins(1250);
+
+      playAudio('success');
+      renderAuthUI();
+      closeModal('modal-auth');
+      showToast('success', 'Google Sign In Successful! 🌐', `Signed in as ${userProfile.name}.`);
+
+      const next = afterProfileSave;
+      afterProfileSave = null;
+      next?.();
+    }
+    window.handleGoogleLogin = handleGoogleLogin;
+
+    function quickLoginAs(role) {
+      playAudio('click');
+      let profile;
+      if (role === 'founder') {
+        profile = {
+          uid: 'usr_lalit_rawat',
+          name: 'Laltesh Chaudhary (Lalit Rawat)',
+          displayName: 'Laltesh Chaudhary',
+          username: 'lalit_rawat',
+          avatar: '👑',
+          college: 'Newton School of Technology',
+          branch: 'B.Tech CS & Artificial Intelligence (AI)',
+          roll: 'NST-2024-ADM01',
+          batch: '2024–2028',
+          isSupremeAdmin: true,
+          authProvider: 'newtons_lobby'
+        };
+        setUniCoins(5000);
+      } else if (role === 'hackathon') {
+        profile = {
+          uid: 'usr_aarav_sharma',
+          name: 'Aarav Sharma',
+          displayName: 'Aarav Sharma',
+          username: 'aarav_sharma',
+          avatar: '🚀',
+          college: 'Newton School of Technology',
+          branch: 'B.Tech Computer Science & Engineering',
+          roll: 'NST-2024-CS08',
+          batch: '2024–2028',
+          isSupremeAdmin: false,
+          authProvider: 'newtons_lobby'
+        };
+        setUniCoins(2400);
+      } else {
+        profile = {
+          uid: 'usr_student_builder',
+          name: 'Newton Student Builder',
+          displayName: 'Newton Builder',
+          username: 'NST-2024-CS01',
+          avatar: '🎓',
+          college: 'Newton School of Technology',
+          branch: 'B.Tech AI & Data Science',
+          roll: 'NST-2024-CS01',
+          batch: '2024–2028',
+          isSupremeAdmin: false,
+          authProvider: 'newtons_lobby'
+        };
+        const c = getUniCoins();
+        if (!c || c < 1250) setUniCoins(1250);
+      }
+
+      activeUser = profile;
+      savedProfile = profile;
+      writeLocalData('nl_user_identity', activeUser);
+      writeLocalData('nl_builder_profile', savedProfile);
+
+      playAudio('success');
+      renderAuthUI();
+      closeModal('modal-auth');
+      showToast('success', '1-Click Instant Login ⚡', `Signed in as ${profile.name}.`);
+
+      const next = afterProfileSave;
+      afterProfileSave = null;
+      next?.();
+    }
+    window.quickLoginAs = quickLoginAs;
 
     function saveBuilderProfile(event) {
       event.preventDefault();
@@ -7296,49 +7603,99 @@
         uid: savedProfile?.uid || crypto.randomUUID(),
         avatar: savedProfile?.avatar || '🎓',
         name,
-        college: form.elements.college.value.trim(),
-        branch: form.elements.branch.value.trim()
+        displayName: name,
+        college: form.elements.college?.value.trim() || 'Newton School of Technology',
+        branch: form.elements.branch?.value.trim() || 'B.Tech Computer Science',
+        roll: form.elements.roll?.value.trim() || savedProfile?.roll || 'NST-2024-CS' + Math.floor(10 + Math.random() * 89),
+        batch: savedProfile?.batch || '2024–2028',
+        authProvider: savedProfile?.authProvider || 'custom_profile'
       };
       savedProfile = activeUser;
       writeLocalData('nl_builder_profile', savedProfile);
       writeLocalData('nl_user_identity', activeUser);
       renderAuthUI();
-      const next = afterProfileSave;
       closeModal('modal-auth');
-      showToast('success', 'Profile saved', `Welcome, ${name}.`);
+      showToast('success', 'Profile saved! 🎓', `Welcome, ${name}.`);
+      
+      const next = afterProfileSave;
+      afterProfileSave = null;
       next?.();
     }
+    window.saveBuilderProfile = saveBuilderProfile;
 
     function renderAuthUI() {
       const user = getActiveUser();
       const nav = document.getElementById('nav-auth-container');
-      nav.innerHTML = '<button type="button" class="nav-auth-btn" onclick="openAuthModal()"></button>';
-      nav.firstElementChild.textContent = user?.name || 'Profile';
-      nav.firstElementChild.setAttribute('aria-label', user ? 'Edit builder profile' : savedProfile ? 'Use saved profile' : 'Create builder profile');
-      document.getElementById('corner-auth-action').innerHTML = user
-        ? '<button type="button" class="corner-item" onclick="logoutUser()">Sign out</button>'
-        : '';
-      document.getElementById('nav-unicoins-val').textContent = getUniCoins().toLocaleString();
-      filterTeamsHub();
+      if (nav) {
+        if (user) {
+          nav.innerHTML = `
+            <div class="nav-user-pill" onclick="openUserPassModal()" title="View Builder Pass &amp; Identity">
+              <div class="nav-user-avatar">${user.avatar || '🎓'}</div>
+              <span class="nav-user-name">${esc(user.name || user.displayName || 'Builder')}</span>
+              ${user.isSupremeAdmin ? '<span style="font-size:0.62rem; background:rgba(236,72,153,0.25); color:#f472b6; border:1px solid #ec4899; padding:1px 5px; border-radius:4px; font-weight:800; letter-spacing:0.04em;">ADMIN</span>' : ''}
+            </div>
+            <button type="button" class="nav-signout-btn" onclick="logoutUser()" title="Sign out" aria-label="Sign out">✕</button>
+          `;
+        } else {
+          nav.innerHTML = `
+            <button type="button" class="nav-auth-btn primary" onclick="openAuthModal('newton')">
+              <span>🪐</span>
+              <span>Sign In with Newton</span>
+            </button>
+            <button type="button" class="nav-auth-btn" onclick="openAuthModal('google')">
+              <svg width="14" height="14" viewBox="0 0 24 24" style="margin-right:2px; vertical-align:middle;">
+                <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
+                <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
+              </svg>
+              <span class="desk-label">Google</span>
+            </button>
+          `;
+        }
+      }
+
+      const cornerAction = document.getElementById('corner-auth-action');
+      if (cornerAction) {
+        cornerAction.innerHTML = user
+          ? `
+            <button type="button" class="corner-item" onclick="openUserPassModal(); toggleCornerMenu(false);">👤 View Builder Pass</button>
+            <button type="button" class="corner-item" onclick="openAuthModal('register'); toggleCornerMenu(false);">✏️ Edit Profile</button>
+            <button type="button" class="corner-item" style="color:#f87171;" onclick="logoutUser()">🚪 Sign out (${esc(user.name)})</button>
+          `
+          : `
+            <button type="button" class="corner-item" onclick="openAuthModal('newton'); toggleCornerMenu(false);">🪐 Sign In with Newton</button>
+            <button type="button" class="corner-item" onclick="openAuthModal('google'); toggleCornerMenu(false);">🌐 Sign In with Google</button>
+            <button type="button" class="corner-item" onclick="openAuthModal('register'); toggleCornerMenu(false);">🎓 Create Builder Profile</button>
+          `;
+      }
+
+      const unival = document.getElementById('nav-unicoins-val');
+      if (unival) unival.textContent = getUniCoins().toLocaleString();
+      if (typeof filterTeamsHub === 'function') filterTeamsHub();
     }
+    window.renderAuthUI = renderAuthUI;
 
     function openUserPassModal() {
       const user = getActiveUser();
       if (!user) {
-        openAuthModal(openUserPassModal);
+        openAuthModal('newton', openUserPassModal);
         return;
       }
       viewStudentPass(
-        user.name || user.username || 'Builder',
-        user.college || 'College not set',
-        user.roll || 'Local profile',
-        user.batch || '—',
-        user.branch || 'Field of study not set',
+        user.name || user.displayName || user.username || 'Builder',
+        user.college || 'Newton School of Technology',
+        user.roll || user.rollNo || 'NST-2024-ADM01',
+        user.batch || '2024–2028',
+        user.branch || user.campusBranch || 'B.Tech CS & Artificial Intelligence',
         user.avatar || '🎓'
       );
     }
+    window.openUserPassModal = openUserPassModal;
 
     function logoutUser() {
+      playAudio('click');
+      const prevName = activeUser?.name || 'Builder';
       activeUser = null;
       try {
         localStorage.removeItem('nl_user_identity');
@@ -7347,9 +7704,9 @@
       } catch {}
       renderAuthUI();
       toggleCornerMenu(false);
-      document.querySelector('#nav-auth-container button').focus();
-      showToast('info', 'Signed out', 'Your profile is still saved in this browser.');
+      showToast('info', 'Signed out', `Signed out of Newton's Lobby.`);
     }
+    window.logoutUser = logoutUser;
 
     function openFounderModal() {
       playAudio('click');

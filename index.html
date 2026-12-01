@@ -5072,7 +5072,8 @@
           t.hackathon.toLowerCase().includes(query) || 
           t.desc.toLowerCase().includes(query) ||
           t.openRoles.toLowerCase().includes(query) ||
-          t.techStack.toLowerCase().includes(query);
+          t.techStack.toLowerCase().includes(query) ||
+          t.tags.toLowerCase().includes(query);
         return matchesFilter && matchesQuery;
       });
       renderTeamsHub(filtered);

@@ -62,7 +62,7 @@ export async function connectCampus(onUserChanged) {
         projectId: project.id, title: team.name, description: team.desc,
         hackathonName: team.hackathon, lookingFor: team.openRoles,
         skillsRequired: team.techStack.split(',').map(skill => skill.trim()).filter(Boolean).slice(0, 30),
-        tags: [], status: 'Open', progress: 0, source: 'newtonslobby',
+        tags: team.hackathon ? ['Hackathon'] : [], status: 'Open', progress: 0, source: 'newtonslobby',
         ownerId: user.uid, ownerName: user.displayName,
         members: [user.uid], maxTeamSize: team.max, chatGroupId: project.id,
         createdAt: serverTimestamp()
@@ -108,6 +108,7 @@ function toCampusTeam(snapshot) {
     hackathon: text(project.hackathonName),
     openRoles: text(project.lookingFor),
     techStack: skills.join(', '),
+    tags: Array.isArray(project.tags) ? project.tags.filter(tag => typeof tag === 'string').join(', ') : '',
     max: Number.isInteger(project.maxTeamSize) && project.maxTeamSize > 0 ? project.maxTeamSize : 4,
     memberIds,
     createdAt: project.createdAt?.toMillis?.() || 0,

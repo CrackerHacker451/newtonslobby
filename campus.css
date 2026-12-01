@@ -484,3 +484,4 @@ body.modal-open { overflow: hidden; }
 .account-actions { display: flex; flex-wrap: wrap; gap: .25rem .9rem; margin-top: .8rem; }
 #account-status { margin-top: .65rem; }
 #section-speedlink .video-room-container { grid-template-columns: minmax(0, 760px); justify-content: center; }
+#account-site-link[hidden] { display: none; }

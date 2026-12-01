@@ -3,15 +3,15 @@ import {
   sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, signOut, updateProfile
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import {
-  addDoc, collection, doc, getFirestore, limit, onSnapshot, orderBy, query,
-  runTransaction, serverTimestamp, where
+  collection, doc, getFirestore, limit, onSnapshot, query,
+  runTransaction, serverTimestamp, setDoc, where
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 import { firebaseServices } from './firebase-services.js';
 
 export async function connectCampus(onUserChanged) {
   const { app, auth } = await firebaseServices();
   const db = getFirestore(app);
-  const teams = collection(db, 'campusTeams');
+  const projects = collection(db, 'projects');
   const events = collection(db, 'campusEvents');
   onIdTokenChanged(auth, onUserChanged);
   await auth.authStateReady();
@@ -42,8 +42,12 @@ export async function connectCampus(onUserChanged) {
     },
     signOut: () => signOut(auth),
     watchTeams(onData, onError) {
-      return onSnapshot(query(teams, orderBy('createdAt', 'desc'), limit(100)), snapshot => {
-        onData(snapshot.docs.map(item => ({ ...item.data(), id: item.id })));
+      return onSnapshot(projects, { includeMetadataChanges: true }, snapshot => {
+        if (snapshot.metadata.fromCache) return;
+        const teams = snapshot.docs.map(toCampusTeam).filter(Boolean);
+        const now = Date.now();
+        teams.sort((a, b) => Number(b.boostUntil > now) - Number(a.boostUntil > now) || b.createdAt - a.createdAt);
+        onData(teams);
       }, onError);
     },
     watchEvents(onData, onError) {
@@ -53,23 +57,60 @@ export async function connectCampus(onUserChanged) {
     },
     async createTeam(team) {
       const user = auth.currentUser;
-      await addDoc(teams, {
-        ...team, ownerUid: user.uid, leader: user.displayName,
-        memberIds: [user.uid], createdAt: serverTimestamp()
+      const project = doc(projects);
+      await setDoc(project, {
+        projectId: project.id, title: team.name, description: team.desc,
+        hackathonName: team.hackathon, lookingFor: team.openRoles,
+        skillsRequired: team.techStack.split(',').map(skill => skill.trim()).filter(Boolean).slice(0, 30),
+        tags: [], status: 'Open', progress: 0, source: 'newtonslobby',
+        ownerId: user.uid, ownerName: user.displayName,
+        members: [user.uid], maxTeamSize: team.max, chatGroupId: project.id,
+        createdAt: serverTimestamp()
       });
     },
     joinTeam(teamId) {
       const uid = auth.currentUser.uid;
       return runTransaction(db, async transaction => {
-        const target = doc(teams, teamId);
+        const target = doc(projects, teamId);
         const snapshot = await transaction.get(target);
         if (!snapshot.exists()) return 'missing';
-        const { memberIds, max } = snapshot.data();
-        if (memberIds.includes(uid)) return 'joined';
-        if (memberIds.length >= max) return 'full';
-        transaction.update(target, { memberIds: [...memberIds, uid] });
+        const project = snapshot.data();
+        const team = toCampusTeam(snapshot);
+        if (!team) return 'missing';
+        if (team.memberIds.includes(uid)) return 'joined';
+        if (project.members.length >= team.max) return 'full';
+        transaction.update(target, { members: [...project.members, uid] });
         return 'joined';
       });
     }
+  };
+}
+
+function toCampusTeam(snapshot) {
+  const project = snapshot.data();
+  if (typeof project.title !== 'string' || !project.title.trim() ||
+      typeof project.ownerId !== 'string' || !project.ownerId ||
+      !Array.isArray(project.members) || (typeof project.status === 'string' && project.status.toLowerCase() === 'completed')) {
+    return null;
+  }
+
+  const memberIds = project.members.map(member => typeof member === 'string' ? member : member?.uid);
+  if (memberIds.some(member => typeof member !== 'string' || !member)) return null;
+
+  const skills = Array.isArray(project.skillsRequired)
+    ? project.skillsRequired.filter(skill => typeof skill === 'string') : [];
+  const text = value => typeof value === 'string' ? value : '';
+  return {
+    id: snapshot.id,
+    name: project.title,
+    desc: text(project.description),
+    leader: text(project.ownerName),
+    hackathon: text(project.hackathonName),
+    openRoles: text(project.lookingFor),
+    techStack: skills.join(', '),
+    max: Number.isInteger(project.maxTeamSize) && project.maxTeamSize > 0 ? project.maxTeamSize : 4,
+    memberIds,
+    createdAt: project.createdAt?.toMillis?.() || 0,
+    boostUntil: project.boostUntil?.toMillis?.() || 0
   };
 }

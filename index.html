@@ -3595,12 +3595,22 @@
         <div id="lobby-anchor">
           <div class="lobby-header-bar">
             <div>
-              <h2>Team Squads</h2>
-              <p>See what members are building and find a team with room.</p>
+              <h2>Campus directory</h2>
+              <p>Browse active project squads and campus builders.</p>
             </div>
-            <a href="#teams" class="text-link directory-link">Browse teams <span class="link-arrow" aria-hidden="true"></span></a>
+            <div class="lobby-subnav-pills">
+              <button type="button" class="subnav-pill active" id="pill-squads" aria-pressed="true" onclick="switchLobbyView('squads')">Projects</button>
+              <button type="button" class="subnav-pill" id="pill-builders" aria-pressed="false" onclick="switchLobbyView('builders')">People</button>
+            </div>
           </div>
-          <div class="squads-grid" id="squads-container"></div>
+
+          <div id="lobby-squads-view">
+            <div class="squads-grid" id="squads-container"></div>
+          </div>
+
+          <div id="lobby-builders-view" hidden>
+            <div class="builders-grid" id="builders-container"></div>
+          </div>
         </div>
       </section>
 
@@ -3725,7 +3735,14 @@
       <section id="section-speedlink" class="tab-section">
         <div class="page-heading">
           <h2>SpeedLink</h2>
-          <p>Preview your camera or screen on this device.</p>
+          <p>Preview your camera or screen and try a conversation with a campus peer. Media stays on this device.</p>
+        </div>
+
+        <div class="intent-filters-bar">
+          <button type="button" class="intent-chip active" onclick="setMatchFilter('all', this)">All peers</button>
+          <button type="button" class="intent-chip" onclick="setMatchFilter('hackathon', this)">Hackathon teammates</button>
+          <button type="button" class="intent-chip" onclick="setMatchFilter('ai', this)">AI and ML</button>
+          <button type="button" class="intent-chip" onclick="setMatchFilter('study', this)">Study partners</button>
         </div>
 
         <!-- Speedlink Video Call Room -->
@@ -3742,16 +3759,58 @@
             </div>
           </div>
 
+          <!-- Remote Partner Tile -->
+          <div class="video-tile" id="remote-video-tile">
+            <div class="video-tile-fallback" style="z-index: 2; position:relative;">
+              <div class="avatar-circle" style="background: linear-gradient(135deg, var(--c-magenta), var(--c-gold));" id="remote-avatar">💻</div>
+              <div style="font-size: 0.95rem; font-weight: 700; color: #fff;" id="remote-partner-name">Dev Sharma</div>
+              <div style="font-size: 0.8rem; color: var(--c-cyan);" id="remote-partner-college">IIIT Bangalore • Full-Stack Dev</div>
+            </div>
+            <div class="video-overlay-info" style="z-index: 3;">
+              <span>Campus peer</span>
+            </div>
+          </div>
         </div>
 
         <!-- Video Controls Bar -->
         <div class="video-controls-bar">
-          <button class="vid-ctrl-btn" id="btn-mute-mic" onclick="toggleMic()" aria-label="Mute microphone" aria-pressed="false" disabled>🎤</button>
-          <button class="vid-ctrl-btn" id="btn-toggle-cam" onclick="toggleCam()" aria-label="Pause camera" aria-pressed="false" disabled>📹</button>
-          <button class="vid-ctrl-btn" id="btn-screen-share" onclick="toggleScreenShare()" aria-pressed="false" style="width: auto; padding: 0 1rem; border-radius: var(--radius-full); font-size: 0.85rem; gap: 0.35rem;">Preview screen</button>
-          <button class="vid-ctrl-btn vid-ctrl-end" id="btn-stop-preview" onclick="endSpeedCall()" aria-label="Stop camera and screen preview" disabled>■</button>
+          <button type="button" class="vid-ctrl-btn" id="btn-mute-mic" onclick="toggleMic()" aria-label="Mute microphone" aria-pressed="false" disabled>🎤</button>
+          <button type="button" class="vid-ctrl-btn" id="btn-toggle-cam" onclick="toggleCam()" aria-label="Pause camera" aria-pressed="false" disabled>📹</button>
+          <button type="button" class="vid-ctrl-btn" id="btn-screen-share" onclick="toggleScreenShare()" aria-pressed="false" style="width: auto; padding: 0 1rem; border-radius: var(--radius-full); font-size: 0.85rem; gap: 0.35rem;">Preview screen</button>
+          <button type="button" class="vid-ctrl-btn vid-ctrl-next" onclick="nextSpeedMatch()">
+            <span>Next match</span>
+          </button>
+          <button type="button" class="vid-ctrl-btn vid-ctrl-end" id="btn-stop-preview" onclick="endSpeedCall()" aria-label="Stop camera and screen preview" disabled>■</button>
         </div>
 
+        <div class="reactions-bar">
+          <button type="button" class="reaction-btn" onclick="sendVideoReaction('🔥')" title="Fire">🔥</button>
+          <button type="button" class="reaction-btn" onclick="sendVideoReaction('💡')" title="Genius">💡</button>
+          <button type="button" class="reaction-btn" onclick="sendVideoReaction('🚀')" title="Rocket">🚀</button>
+          <button type="button" class="reaction-btn" onclick="sendVideoReaction('👏')" title="Applause">👏</button>
+          <button type="button" class="reaction-btn" onclick="sendVideoReaction('🤝')" title="Collab">🤝</button>
+        </div>
+
+        <div class="speedlink-chat-card" style="margin-top: 1.5rem;">
+          <div class="chat-heading">
+            <span>Demo chat</span>
+          </div>
+          <div class="quick-chat-row">
+            <button type="button" class="quick-chip" onclick="sendQuickChat('Let\'s collab on GitHub! 🚀')">Let's collab on GitHub!</button>
+            <button type="button" class="quick-chip" onclick="sendQuickChat('What\'s your tech stack? 💻')">What's your tech stack?</button>
+            <button type="button" class="quick-chip" onclick="sendQuickChat('Want to squad up for SIH? 🏆')">Squad up for SIH?</button>
+            <button type="button" class="quick-chip" onclick="sendQuickChat('Review my smart contract PR 🛡️')">Review my PR</button>
+          </div>
+          <div class="chat-messages-box" id="speed-chat-box">
+            <div class="chat-bubble peer">
+              <strong>Dev:</strong> Hey! Are you looking for squad teammates for Smart India Hackathon?
+            </div>
+          </div>
+          <div class="chat-input-row">
+            <input type="text" id="speed-chat-input" class="chat-input-field" aria-label="Message the demo peer" placeholder="Type a message…" onkeydown="if(event.key==='Enter') sendSpeedChat()">
+            <button type="button" class="chat-send-btn" onclick="sendSpeedChat()">Send</button>
+          </div>
+        </div>
       </section>
 
       <!-- ══════════════════════════════════════════════════════════════════════
@@ -3825,8 +3884,11 @@
         <div id="hackathons-main-view">
           <div class="page-heading">
             <h2>Hackathons</h2>
-            <p>Find published events and visit their organizers’ websites.</p>
+            <p>Explore upcoming hackathons, open AI dossiers, or start a team.</p>
           </div>
+
+          <!-- Spotlight Hackathon Card -->
+          <div id="news-spotlight" class="news-spotlight-card" style="margin-bottom: 28px;"></div>
 
           <!-- Search & Filter Bar -->
           <div style="display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 24px; align-items: center;">
@@ -3858,6 +3920,13 @@
           <div id="news-grid" class="news-grid"></div>
         </div>
 
+        <!-- Hackathon Dossier View Container -->
+        <div id="hackathons-dossier-view" style="display: none;">
+          <button type="button" onclick="closeHackathonDossier()" class="dashboard-btn" style="margin-bottom: 1.5rem;">
+            ← Back to Hackathons
+          </button>
+          <div id="hackathon-dossier-content"></div>
+        </div>
       </section>
 
       <!-- ══════════════════════════════════════════════════════════════════════
@@ -3940,6 +4009,46 @@
       </div>
       <p id="account-status" class="results-summary" role="status"></p>
       <a class="text-link" id="account-site-link" href="https://newtonslobby.com" hidden>Open the shared campus website</a>
+
+      <div id="newton-quick-auth" style="margin-top: 1.1rem; padding-top: 1rem; border-top: 1px solid var(--border-glass);">
+        <p style="font-size: 0.82rem; font-weight: 700; margin: 0 0 0.5rem;">Or quick Newton Builder Pass (browser session)</p>
+        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+          <button type="button" class="dashboard-btn" onclick="quickNewtonSignIn('founder')">👑 Lalit Rawat</button>
+          <button type="button" class="dashboard-btn" onclick="quickNewtonSignIn('student')">🎓 Newton Builder</button>
+          <button type="button" class="dashboard-btn" onclick="openUserPassModal()" id="btn-view-my-pass" hidden>🪪 My Builder Pass</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="modal-pass">
+    <div class="modal-box" style="max-width: 380px;">
+      <button type="button" class="modal-close-btn" onclick="closeModal('modal-pass')">✕</button>
+      <h3 class="modal-title" style="text-align: center; margin-bottom: 0.2rem;">Campus Builder Pass</h3>
+      <p class="modal-subtitle" style="text-align: center; margin-bottom: 1.2rem;">Profile card</p>
+
+      <div class="lanyard-pass-container">
+        <div class="lanyard-card" id="lanyard-card-element">
+          <div class="pass-clip-hole"></div>
+          <div class="pass-avatar" id="pass-avatar">👑</div>
+          <div class="pass-name" id="pass-name">Lalit Rawat</div>
+          <div class="pass-college" id="pass-college">Newton School of Technology</div>
+          <div style="font-size: 0.72rem; color: var(--c-lime); font-weight: 700; background: rgba(132, 204, 22, 0.15); padding: 0.2rem 0.6rem; border-radius: 999px; margin-bottom: 0.8rem;">
+            BUILDER PROFILE
+          </div>
+          <div class="pass-details-box">
+            <div>Roll: <span id="pass-roll" style="color:#fff;">NST-2024-ADM01</span></div>
+            <div>Batch: <span id="pass-batch" style="color:#fff;">2024-2028</span></div>
+            <div>Branch: <span id="pass-branch" style="color:#fff;">B.Tech AI/ML &amp; CS</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div style="display: flex; gap: 0.6rem; width: 100%; margin-top: 0.6rem;">
+        <button type="button" class="dashboard-btn dashboard-btn-primary" style="flex: 1; justify-content: center;" onclick="exportPassAsPdf()">
+          <span>📄 Pass PDF</span>
+        </button>
+      </div>
     </div>
   </div>
 
@@ -4327,6 +4436,308 @@
     const terminalBody = document.getElementById('terminal-body');
     const termInput = document.getElementById('term-input');
 
+    /* ──────────────────────────────────────────────────────────────────────
+       5. CAMPUS DATA (SQUADS & BUILDERS DIRECTORY)
+       ────────────────────────────────────────────────────────────────────── */
+    const SQUADS_DATA = [
+      {
+        id: "squad_1",
+        name: "TEAM LAAHA 2.O",
+        hackathon: "Smart India Hackathon (SIH)",
+        description: "Active premier hackathon squad building winning AI and WASM prototypes.",
+        max: 6,
+        current: 5,
+        members: [
+          { name: "Laltesh Chaudhary", role: "Team Lead", college: "S-VYASA University" },
+          { name: "Dev Sharma", role: "Full-Stack Dev", college: "IIIT Bangalore" },
+          { name: "K.M. Usha", role: "Computer Vision", college: "PES University" },
+          { name: "Chandrakala M", role: "Frontend Lead", college: "RVCE" },
+          { name: "Hasini Anugu", role: "Data Scientist", college: "PES University" }
+        ]
+      },
+      {
+        id: "squad_2",
+        name: "Team SRI",
+        hackathon: "Smart India Hackathon (SIH)",
+        description: "Autonomous data ingestion and cloud microservices team.",
+        max: 6,
+        current: 3,
+        members: [
+          { name: "Srilakshmi", role: "Lead", college: "PES University" },
+          { name: "Abdul Malik", role: "Member", college: "IIIT Bangalore" },
+          { name: "Vinay Bichchali", role: "Member", college: "BMSCE" }
+        ]
+      },
+      {
+        id: "squad_3",
+        name: "TEAM CHANDRA",
+        hackathon: "ETHGlobal Mumbai 2026",
+        description: "Responsive 3D interfaces and WebRTC low-latency audio channels.",
+        max: 6,
+        current: 3,
+        members: [
+          { name: "Chandrakala M", role: "Lead", college: "RVCE" },
+          { name: "Sourav Paul", role: "Member", college: "IIT Delhi" },
+          { name: "Shivam Singh", role: "Member", college: "BITS Pilani" }
+        ]
+      },
+      {
+        id: "squad_4",
+        name: "TEAM USHA",
+        hackathon: "SIH 2026",
+        description: "WASM OCR pipeline integration and Gemini AI copilot engineering.",
+        max: 6,
+        current: 3,
+        members: [
+          { name: "K.M. Usha", role: "Lead", college: "S-VYASA University" },
+          { name: "Arham Ahsan", role: "Member", college: "IIT Bombay" },
+          { name: "Shivam Kumar", role: "Member", college: "DTU Delhi" }
+        ]
+      },
+      {
+        id: "squad_5",
+        name: "TEAM APEX",
+        hackathon: "ETHGlobal Tokyo 2026",
+        description: "Zero-knowledge proofs, 3D interactive lanyard cards, and real-time state sync.",
+        max: 6,
+        current: 3,
+        members: [
+          { name: "Laltesh Chaudhary", role: "Lead", college: "S-VYASA University" },
+          { name: "Hasini A", role: "Member", college: "PES University" },
+          { name: "Akhilesh Nitharwal", role: "Member", college: "RVCE" }
+        ]
+      },
+      {
+        id: "squad_6",
+        name: "BLACK RIDERS",
+        hackathon: "Smart India Hackathon (SIH)",
+        description: "High-speed backend infra, CDN edge caches, and distributed data pipelines.",
+        max: 4,
+        current: 2,
+        members: [
+          { name: "Lalit Rawat", role: "Architect", college: "Newton School of Technology" },
+          { name: "Laltesh Chaudhary", role: "Lead", college: "S-VYASA University" }
+        ]
+      }
+    ];
+
+    const STUDENTS_DATA = [
+      {
+        name: "Lalit Rawat",
+        username: "lalit_rawat",
+        role: "Supreme Admin & Lead Architect",
+        college: "Newton School of Technology",
+        roll: "NST-2024-ADM01",
+        batch: "2024-2028",
+        branch: "B.Tech AI/ML & CS",
+        avatar: "👑",
+        skills: ["System Architecture", "AI/ML", "WebRTC", "Cybersecurity"]
+      },
+      {
+        name: "Laltesh Chaudhary",
+        username: "laltesh_chaudhary",
+        role: "Founder & Creator | Software Engineering",
+        college: "Bangalore S-VYASA University",
+        roll: "2402608054",
+        batch: "2023-2027",
+        branch: "B.Tech CS & Artificial Intelligence",
+        avatar: "👨‍💻",
+        skills: ["Python", "AI", "Data Science", "Firebase"]
+      },
+      {
+        name: "Rahul Singh",
+        username: "rahul_singh",
+        role: "Full-Stack Developer",
+        college: "Bangalore S-VYASA University",
+        roll: "BSU20231234",
+        batch: "2023-2027",
+        branch: "B.Tech Computer Science & Engineering",
+        avatar: "👨‍💻",
+        skills: ["React", "Node.js", "Firebase", "UI/UX"]
+      },
+      {
+        name: "Priya Kumar",
+        username: "priya_kumar",
+        role: "Data Scientist",
+        college: "Bangalore S-VYASA University",
+        roll: "BSU20231235",
+        batch: "2023-2027",
+        branch: "B.Tech Data Science",
+        avatar: "👩‍💻",
+        skills: ["Python", "TensorFlow", "Data Analysis", "ML"]
+      },
+      {
+        name: "Aman Verma",
+        username: "aman_verma",
+        role: "Backend Engineer",
+        college: "Bangalore S-VYASA University",
+        roll: "BSU20231236",
+        batch: "2024-2028",
+        branch: "B.Tech Software Engineering",
+        avatar: "👨‍💻",
+        skills: ["Go", "Microservices", "Docker", "Kubernetes"]
+      },
+      {
+        name: "Sneha Patil",
+        username: "sneha_patil",
+        role: "UI/UX Designer",
+        college: "Bangalore S-VYASA University",
+        roll: "BSU20231237",
+        batch: "2023-2027",
+        branch: "B.Des Interaction Design",
+        avatar: "👩‍💻",
+        skills: ["Figma", "Adobe XD", "CSS", "React"]
+      },
+      {
+        name: "Ravi Sharma",
+        username: "ravi_sharma",
+        role: "Mobile Developer",
+        college: "Bangalore S-VYASA University",
+        roll: "BSU20231238",
+        batch: "2024-2028",
+        branch: "B.Tech Information Technology",
+        avatar: "👨‍💻",
+        skills: ["Flutter", "Dart", "iOS", "Android"]
+      },
+      {
+        name: "Dev Sharma",
+        username: "dev_club",
+        role: "Full-Stack Dev & Real-Time Architect",
+        college: "IIIT Bangalore",
+        roll: "2402608012",
+        batch: "2023-2027",
+        branch: "B.Tech Computer Science",
+        avatar: "💻",
+        skills: ["Full-Stack", "WebSockets", "Node.js", "React"]
+      },
+      {
+        name: "K.M. Usha",
+        username: "USHA",
+        role: "Computer Vision Specialist",
+        college: "Bangalore S-VYASA University",
+        roll: "2402608028",
+        batch: "2024-2028",
+        branch: "B.Tech Computer Science (AI)",
+        avatar: "🧠",
+        skills: ["Computer Vision", "TensorFlow", "Deep Learning"]
+      },
+      {
+        name: "Chandrakala M",
+        username: "chandrakala.M",
+        role: "Frontend Architect",
+        college: "RV College of Engineering",
+        roll: "1RV23CS045",
+        batch: "2023-2027",
+        branch: "B.E. Computer Science",
+        avatar: "👩‍💻",
+        skills: ["UI/UX Design", "Three.js", "CSS3 / Tailwind"]
+      }
+    ];
+
+        function renderLobbySquads() {
+      const container = document.getElementById('squads-container');
+      if (!container) return;
+      const liveCards = (typeof teamList !== 'undefined' ? teamList : []).map(team => ({
+        name: team.name,
+        hackathon: team.hackathon || 'Campus Project',
+        description: team.desc,
+        current: getTeamMemberCount(team),
+        max: team.max
+      }));
+      const seen = new Set(liveCards.map(s => s.name.toLowerCase()));
+      const combined = [...liveCards, ...SQUADS_DATA.filter(s => !seen.has(s.name.toLowerCase()))];
+      container.innerHTML = combined.map(squad => `
+        <article class="squad-card">
+          <p class="card-kicker">${esc(squad.hackathon)}</p>
+          <h3 class="squad-name">${esc(squad.name)}</h3>
+          <p class="squad-desc">${esc(squad.description)}</p>
+          <div class="squad-actions-row">
+            <span class="roster-count">${squad.current} of ${squad.max} spots filled</span>
+            <button type="button" class="text-link" onclick="joinSquadAction('${esc(squad.name).replace(/'/g, "\\'")}')">
+              Browse teams <span class="link-arrow" aria-hidden="true"></span>
+            </button>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    function renderLobbyBuilders() {
+      const container = document.getElementById('builders-container');
+      if (!container) return;
+      container.innerHTML = STUDENTS_DATA.map(st => `
+        <div class="builder-card">
+          <div class="builder-header">
+            <div class="builder-avatar">${st.avatar}</div>
+            <div>
+              <div class="builder-name">${esc(st.name)}</div>
+              <div class="builder-college">${esc(st.college)}</div>
+            </div>
+          </div>
+          <div class="builder-meta">
+            <div>Roll: ${esc(st.roll)} • Batch: ${esc(st.batch)}</div>
+            <div>${esc(st.branch)}</div>
+          </div>
+          <div class="builder-skills-row">
+            ${st.skills.map(sk => `<span class="skill-badge">${esc(sk)}</span>`).join('')}
+          </div>
+          <button type="button" class="view-pass-btn" onclick="viewStudentPass('${esc(st.name).replace(/'/g, "\\'")}', '${esc(st.college).replace(/'/g, "\\'")}', '${esc(st.roll)}', '${esc(st.batch)}', '${esc(st.branch).replace(/'/g, "\\'")}', '${st.avatar}')">
+            <span>View profile</span>
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function switchLobbyView(view) {
+      playAudio('click');
+      ['squads', 'builders'].forEach(key => {
+        const selected = key === view;
+        const button = document.getElementById('pill-' + key);
+        if (button) {
+          button.classList.toggle('active', selected);
+          button.setAttribute('aria-pressed', String(selected));
+        }
+        const panel = document.getElementById('lobby-' + key + '-view');
+        if (panel) panel.hidden = !selected;
+      });
+    }
+
+    function joinSquadAction(squadName) {
+      browseTeams(squadName);
+    }
+
+    function browseTeams(query) {
+      switchTab('teams');
+      const search = document.getElementById('team-search-input');
+      if (search) search.value = query;
+      setTeamFilter('all', document.querySelector('#team-filter-pills .filter-pill'));
+      if (!document.querySelector('.team-hub-card') && search) {
+        search.value = '';
+        filterTeamsHub();
+      }
+    }
+
+    function viewStudentPass(name, college, roll, batch, branch, avatar) {
+      document.getElementById('pass-name').textContent = name;
+      document.getElementById('pass-college').textContent = college;
+      document.getElementById('pass-roll').textContent = roll;
+      document.getElementById('pass-batch').textContent = batch;
+      document.getElementById('pass-branch').textContent = branch;
+      document.getElementById('pass-avatar').textContent = avatar;
+      openModal('modal-pass');
+    }
+
+    function exportPassAsPdf() {
+      const value = id => document.getElementById('pass-' + id).textContent;
+      const name = value('name');
+      const doc = {
+        title: `${name} - Builder Pass`,
+        author: name,
+        category: 'Profile card',
+        previewText: `College: ${value('college')}\nRoll: ${value('roll')}\nBatch: ${value('batch')}\nField of study: ${value('branch')}`
+      };
+      downloadVaultDocument(doc.title, doc);
+    }
+
     function handleTermKey(e) {
       if (e.key === 'Enter') submitTermInput();
     }
@@ -4481,8 +4892,64 @@
     /* ──────────────────────────────────────────────────────────────────────
        8. CAMPUS STUDY VAULT (Arkiv Network DB-Chain & Swarm Storage)
        ────────────────────────────────────────────────────────────────────── */
-    const VAULT_ITEMS = [];
-    const VAULT_CATEGORIES = { CS: 'Computer Science', AI: 'AI / ML', Math: 'Mathematics', Hackathon: 'Hackathons' };
+    const VAULT_ITEMS = [
+      {
+        id: "ark_ent_01",
+        title: "Advanced Engineering Calculus & Vector Fields",
+        category: "Math",
+        author: "Prof. R. Narayana (S-VYASA)",
+        swarmHash: "bzz://7a8f9c1e...d4b2",
+        ttlDays: 28,
+        previewText: "Chapter 4: Green's Theorem and Divergence in Multidimensional Vector Spaces. Key formulas and complete solved university exam question papers."
+      },
+      {
+        id: "ark_ent_02",
+        title: "0G ZK Prover Pipeline & AI Architecture",
+        category: "AI",
+        author: "Dev Sharma (IIIT Bangalore)",
+        swarmHash: "bzz://e92c4b81...01f8",
+        ttlDays: 26,
+        previewText: "Complete engineering blueprint for high-throughput zero-knowledge AI model inferencing, memory layout benchmarks, and WebRTC streaming."
+      },
+      {
+        id: "ark_ent_03",
+        title: "Data Structures & Modern C++20 Algorithms",
+        category: "CS",
+        author: "Laltesh Chaudhary (S-VYASA University)",
+        swarmHash: "bzz://3f89a019...c0f4",
+        ttlDays: 30,
+        previewText: "Comprehensive implementation of Red-Black Trees, Graph Dijkstra, Segment Trees with Lazy Propagation, and concurrency primitives."
+      },
+      {
+        id: "ark_ent_04",
+        title: "Smart India Hackathon (SIH 2026) Winning Deck",
+        category: "Hackathon",
+        author: "Team LAAHA 2.0",
+        swarmHash: "bzz://8f2a1b9c...e4d3",
+        ttlDays: 24,
+        previewText: "Official presentation deck, judge pitch rubrics, architectural diagrams, and jury Q&A defense cheat sheet."
+      },
+      {
+        id: "ark_ent_05",
+        title: "Quantum Entanglement & Qubit Cryptography",
+        category: "Math",
+        author: "K.M. Usha (S-VYASA University)",
+        swarmHash: "bzz://c10b981c...48d7",
+        ttlDays: 29,
+        previewText: "Mathematical foundations of Shor's algorithm, quantum key distribution (BB84), and lattice-based post-quantum cryptography."
+      },
+      {
+        id: "ark_ent_06",
+        title: "Full-Stack WebRTC P2P Video Mesh Engine",
+        category: "CS",
+        author: "Chandrakala M (RVCE)",
+        swarmHash: "bzz://5f6a10b9...81c4",
+        ttlDays: 27,
+        previewText: "Ultra low-latency audio/video negotiation with ICE trickle, STUN/TURN fallback, and client-side neural face filters."
+      }
+    ];
+
+        const VAULT_CATEGORIES = { CS: 'Computer Science', AI: 'AI / ML', Math: 'Mathematics', Hackathon: 'Hackathons' };
     let currentCategory = 'all';
     let currentVaultDoc = null;
     let pdfPreviewUrl = null;
@@ -4862,6 +5329,104 @@
 
     window.addEventListener('pagehide', () => endSpeedCall(false));
 
+    const PEER_STUDENTS = [
+      { name: "Dev Sharma", college: "IIIT Bangalore • Full-Stack Dev", avatar: "💻", tag: "hackathon" },
+      { name: "Priya Kumar", college: "Bangalore S-VYASA • Data Science", avatar: "👩‍💻", tag: "ai" },
+      { name: "K.M. Usha", college: "Bangalore S-VYASA • Computer Vision", avatar: "🧠", tag: "ai" },
+      { name: "Chandrakala M", college: "RV College of Engineering • Frontend", avatar: "⚡", tag: "hackathon" },
+      { name: "Sourav Paul", college: "IIT Delhi • ZK Cryptographer", avatar: "🛡️", tag: "study" },
+      { name: "Arjun Verma", college: "NIT Surathkal • Rust Core Dev", avatar: "🚀", tag: "hackathon" },
+      { name: "Sneha Reddy", college: "PES University • Blockchain Architecture", avatar: "🌐", tag: "study" }
+    ];
+    let peerIdx = 0;
+    let currentMatchFilter = 'all';
+    let demoChatGeneration = 0;
+
+    function setMatchFilter(filter, btn) {
+      playAudio('click');
+      document.querySelectorAll('.intent-chip').forEach(c => c.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      currentMatchFilter = filter;
+      peerIdx = -1;
+      nextSpeedMatch();
+    }
+
+    function nextSpeedMatch() {
+      playAudio('beep');
+      const filtered = currentMatchFilter === 'all'
+        ? PEER_STUDENTS
+        : PEER_STUDENTS.filter(p => p.tag === currentMatchFilter);
+      const pool = filtered.length > 0 ? filtered : PEER_STUDENTS;
+      peerIdx = (peerIdx + 1) % pool.length;
+      const peer = pool[peerIdx];
+      const nameEl = document.getElementById('remote-partner-name');
+      const colEl = document.getElementById('remote-partner-college');
+      const avEl = document.getElementById('remote-avatar');
+      if (nameEl) nameEl.textContent = peer.name;
+      if (colEl) colEl.textContent = peer.college;
+      if (avEl) avEl.textContent = peer.avatar;
+      demoChatGeneration++;
+      const chatBox = document.getElementById('speed-chat-box');
+      if (chatBox) {
+        chatBox.replaceChildren();
+        appendSpeedMessage('peer', peer.name.split(' ')[0], 'Hi! What are you working on?');
+      }
+    }
+
+    function sendVideoReaction(emoji) {
+      playAudio('click');
+      const container = document.getElementById('remote-video-tile');
+      if (!container) return;
+      const bubble = document.createElement('div');
+      bubble.textContent = emoji;
+      bubble.style.cssText = `
+        position: absolute;
+        bottom: 25%;
+        left: ${25 + Math.random() * 50}%;
+        font-size: 2.2rem;
+        pointer-events: none;
+        z-index: 10;
+        animation: floatUp 1.3s ease-out forwards;
+      `;
+      container.appendChild(bubble);
+      setTimeout(() => bubble.remove(), 1300);
+    }
+
+    function sendQuickChat(msg) {
+      const input = document.getElementById('speed-chat-input');
+      if (!input) return;
+      input.value = msg;
+      sendSpeedChat();
+    }
+
+    function appendSpeedMessage(role, sender, text) {
+      const chat = document.getElementById('speed-chat-box');
+      if (!chat) return;
+      const bubble = document.createElement('div');
+      bubble.className = 'chat-bubble ' + role;
+      const name = document.createElement('strong');
+      name.textContent = sender + ':';
+      bubble.append(name, ' ' + text);
+      chat.appendChild(bubble);
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    function sendSpeedChat() {
+      const input = document.getElementById('speed-chat-input');
+      if (!input) return;
+      const text = input.value.trim();
+      if (!text) return;
+      appendSpeedMessage('me', 'You', text);
+      input.value = '';
+      const generation = demoChatGeneration;
+      setTimeout(() => {
+        if (generation === demoChatGeneration) {
+          appendSpeedMessage('peer', 'Demo peer', "Sounds good! What would you build first?");
+        }
+      }, 900);
+    }
+
+
     const modalStack = [];
     const app = document.querySelector('.app-wrapper');
 
@@ -4968,8 +5533,1018 @@
       })[character]);
     }
 
-    let campusEvents = [];
-    let eventMessage = 'Loading published events…';
+    const HACKATHON_NEWS = [
+  {
+    "id": "agentic-markets-2026",
+    "title": "ETHGlobal Agentic Markets 2026",
+    "headline": "Building Autonomous Crypto-Native AI Agents & Market Micro-Economies",
+    "organizer": "ETHGlobal & Virtuals Protocol, Base, EigenLayer, Uniswap Foundation",
+    "category": "web3",
+    "region": "global",
+    "mode": "Online (Global Async)",
+    "regStatus": "open",
+    "prizePool": "$100,000+ USDC Bounties & Seed Grants",
+    "deadline": "2026-12-10",
+    "tier": "TIER-1 ETHGLOBAL MARQUEE HACKATHON",
+    "featured": true,
+    "summary": "Agentic Markets is an exclusive ETHGlobal virtual hackathon focused on autonomous on-chain agents, verifiable AI inference, decentralized prediction engines, and liquidity routing agents operating 24/7 on Ethereum L2s and modular stacks.",
+    "portalUrl": "https://ethglobal.com/events/agenticmarkets",
+    "techStack": [
+      "Solidity",
+      "EigenLayer AVS",
+      "Base L2",
+      "LangChain / ElizaOS",
+      "0G Private AI",
+      "ERC-4337 Account Abstraction"
+    ],
+    "tracks": [
+      "\ud83e\udd16 Autonomous Financial & Liquidity Agents (Uniswap v4 Hooks, Automated Market Makers, Arbitrage Bots)",
+      "\ud83e\udde0 Verifiable On-Chain AI & TEE Oracles (EigenLayer AVS, Phala Network, 0G Private AI Inference)",
+      "\ud83c\udf10 Multi-Agent Coordination Networks (ERC-6551 Token Bound Accounts, Inter-Agent Settlement, Micropayments)",
+      "\ud83d\udcca Decentralized Prediction & Market Discovery (Polymarket APIs, Pyth High-Frequency Oracles, Optimistic Rollups)"
+    ],
+    "rubric": {
+      "autonomyScore": "Agent independence \u2014 does it execute transactions on-chain without human-in-the-loop triggers?",
+      "cryptographicProof": "Verifiability of agent inference via TEE, ZK-ML, or optimistic fraud challenge windows",
+      "economicSustainability": "Viable tokenomic incentive design or fee generation model for autonomous survival",
+      "codeQuality": "Smart contract audits, gas efficiency, and clean test coverage with Foundry / Hardhat"
+    },
+    "archetypes": [
+      {
+        "title": "Role 1: Smart Contract & Protocol Architect",
+        "desc": "Designs ERC-4337 smart contract accounts, session keys, and Uniswap v4 hook contracts for trustless execution."
+      },
+      {
+        "title": "Role 2: Agentic AI & LLM Systems Engineer",
+        "desc": "Builds ElizaOS / LangChain agent brains with continuous context memory and tool-calling interfaces."
+      },
+      {
+        "title": "Role 3: Full-Stack Web3 UI / Data Engineer",
+        "desc": "Develops live telemetry dashboards displaying agent balances, latency benchmarks, and transaction histories."
+      }
+    ]
+  },
+  {
+    "id": "ethindia-2026",
+    "title": "ETHIndia 2026 \u2014 Asia\u2019s Largest Ethereum Hackathon",
+    "headline": "36-Hour Continuous Engineering Sprint for 2,000+ Elite Web3 Builders",
+    "organizer": "ETHGlobal & Devfolio India",
+    "category": "web3",
+    "region": "india",
+    "mode": "In-Person (KTPO Trade Centre, Whitefield, Bengaluru)",
+    "regStatus": "open",
+    "prizePool": "$150,000+ (\u20b91.25 Cr+) in Bounties & Angel Grants",
+    "deadline": "2026-12-05",
+    "tier": "ASIA'S LARGEST ETHEREUM HACKATHON",
+    "featured": true,
+    "summary": "ETHIndia is Asia's crown jewel hackathon bringing together over 2,000 top collegiate and professional developers. Direct sponsorship tracks from Ethereum Foundation, Polygon, Arbitrum, Worldcoin, Scroll, Starknet, and Chainlink.",
+    "portalUrl": "https://ethindia.co",
+    "techStack": [
+      "Solidity 0.8.28",
+      "Foundry / Hardhat",
+      "The Graph",
+      "Wagmi / Viem",
+      "Ethers.js",
+      "Chainlink CCIP"
+    ],
+    "tracks": [
+      "\ud83d\udee1\ufe0f Account Abstraction & UX Mass Adoption (ERC-4337, Passkey Signers, Gas Sponsorship Paymasters)",
+      "\u26a1 Zero-Knowledge Scaling & Privacy (Circom, Noir, SnarkJS, ZK-Rollups, Private State Channels)",
+      "\ud83d\udd17 Cross-Chain Interoperability & Institutional DeFi (Chainlink CCIP, LayerZero v2, Tokenized Real-World Assets)",
+      "\ud83c\udf0d Public Goods & Decentralized Physical Infrastructure (DePIN, Quadratic Funding, Gitcoin Grants Integration)"
+    ],
+    "rubric": {
+      "onChainCompleteness": "Live contracts deployed on Sepolia, Arbitrum, Base, or Polygon testnets with verified block explorer links",
+      "problemRelevance": "Clear utility solving Web3 UX friction, privacy preservation, or capital efficiency",
+      "uxSimplicity": "Frictionless onboarding eliminating seed-phrase anxiety via passkeys and biometric sign-in",
+      "technicalComplexity": "Sophisticated architecture combining oracles, indexing, and multi-contract interactions"
+    },
+    "archetypes": [
+      {
+        "title": "Role 1: Lead Smart Contract Engineer",
+        "desc": "Authors gas-optimized EVM code, implements reentrancy guards, and writes comprehensive Foundry unit/fuzz tests."
+      },
+      {
+        "title": "Role 2: Web3 Frontend Engineer",
+        "desc": "Builds high-performance Next.js 15 apps with RainbowKit, Viem, and responsive glassmorphic UI."
+      },
+      {
+        "title": "Role 3: Subgraph & Infrastructure Specialist",
+        "desc": "Configures The Graph subgraphs, indexers, and decentralized storage layers (IPFS/Arweave/Swarm)."
+      }
+    ]
+  },
+  {
+    "id": "ethglobal-mumbai-2026",
+    "title": "ETHGlobal Mumbai 2026",
+    "headline": "High-Throughput Rollups, ZK Provers, and Decentralized Social Identity",
+    "organizer": "ETHGlobal & Web3 Fellowship India",
+    "category": "web3",
+    "region": "india",
+    "mode": "In-Person (Jio World Convention Centre, BKC, Mumbai)",
+    "regStatus": "open",
+    "prizePool": "$120,000+ Bounties + 0G & Arkiv Ecosystem Grants",
+    "deadline": "2026-12-13",
+    "tier": "FLAGSHIP GLOBAL HYPER-HACKATHON",
+    "featured": true,
+    "summary": "Hosted at the prestigious Jio World Convention Centre in BKC Mumbai, gathering the world's best blockchain developers, protocol architects, and seed venture capitalists to ship production-ready dApps.",
+    "portalUrl": "https://ethglobal.com/events/mumbai2026",
+    "techStack": [
+      "Arkiv DB-Chain",
+      "0G Storage & Compute",
+      "World ID 4.0",
+      "Next.js 15",
+      "Wagmi",
+      "IPFS / Swarm"
+    ],
+    "tracks": [
+      "\ud83d\udc41\ufe0f Sybil-Resistant Identity & World ID 4.0 (Orb Proof of Human, Zero-Knowledge Credential Badges)",
+      "\ud83d\udcbe Verifiable Decentralized Data Chains (Arkiv SDK, Time-Scoped Expirations, Cryptographic Integrity)",
+      "\ud83c\udfce\ufe0f Mega-Throughput L2s & Execution Sharding (Optimism Superchain, Monad, Arbitrum Orbit)",
+      "\ud83c\udf93 Campus Operating Systems & Micro-DAOs (Student governance, peer rewards, hackathon treasury)"
+    ],
+    "rubric": {
+      "ecosystemSynergy": "Deep integration with ETHGlobal sponsor SDKs (0G, Arkiv, Worldcoin, Chainlink)",
+      "workingPrototype": "Fully testable demo live on web with zero mock buttons or non-functional flows",
+      "securityStandard": "Protection against replay attacks, nullifier reuse, and signature forgery",
+      "presentationQuality": "Crisp 3-minute video presentation and clear GitHub architectural diagram"
+    },
+    "archetypes": [
+      {
+        "title": "Role 1: ZK Cryptographer & Circuit Designer",
+        "desc": "Implements zero-knowledge proof verification circuits and World ID nullifier checks."
+      },
+      {
+        "title": "Role 2: Full-Stack React / Web3 Developer",
+        "desc": "Connects browser wallets, renders interactive dashboards, and ensures mobile responsiveness."
+      },
+      {
+        "title": "Role 3: Pitch Master & Product Strategist",
+        "desc": "Structures hackathon submission docs, records polished demo video, and leads judging pitches."
+      }
+    ]
+  },
+  {
+    "id": "hacktu-8",
+    "title": "HackTU 8.0 \u2014 Thapar Institute of Engineering & Technology",
+    "headline": "One of North India's Oldest & Largest 36-Hour Student Hackathons",
+    "organizer": "Creative Computing Society (CCS), Thapar Institute, Patiala",
+    "category": "ai",
+    "region": "india",
+    "mode": "In-Person (TIET Campus, Patiala, Punjab)",
+    "regStatus": "open",
+    "prizePool": "\u20b915 Lakhs+ Cash, Cloud Credits & Hardware Kits",
+    "deadline": "2026-12-12",
+    "tier": "PREMIER NORTH INDIA COLLEGIATE HACKATHON",
+    "featured": false,
+    "summary": "HackTU 8.0 gathers 750+ student developers from across India to solve real-world industry challenges spanning Autonomous AI Agents, FinTech Security, Healthcare Diagnostics, and Sustainable Smart Cities.",
+    "portalUrl": "https://hacktu.tech",
+    "techStack": [
+      "Python",
+      "TensorFlow / PyTorch",
+      "FastAPI",
+      "React",
+      "Docker",
+      "Flutter"
+    ],
+    "tracks": [
+      "\ud83c\udfe5 Healthcare & Medical Diagnostics (Biomedical imaging, LLM triage copilots, ICU vitals monitoring)",
+      "\ud83d\udcb3 FinTech Security & Fraud Detection (Graph neural networks for money laundering detection, instant KYC)",
+      "\ud83c\udf31 Sustainable Smart Infrastructure (IoT grid management, carbon accounting, electric vehicle routing)",
+      "\ud83d\ude80 Open Innovation & Campus Automation (Automated student attendance, campus OS, peer study exchange)"
+    ],
+    "rubric": {
+      "innovationDegree": "Originality of approach compared to existing commercial products and GitHub repos",
+      "functionalMaturity": "End-to-end working pipeline from user input to backend AI inference and persistent storage",
+      "feasibility": "Realistic technical and economic roadmap for real campus or municipal deployment",
+      "codeCleanliness": "Modular codebase with clear setup documentation, env files, and containerization"
+    },
+    "archetypes": [
+      {
+        "title": "Role 1: ML Model Engineer",
+        "desc": "Fine-tunes lightweight models, optimizes inference latencies, and builds REST/gRPC endpoints."
+      },
+      {
+        "title": "Role 2: Cross-Platform App Developer",
+        "desc": "Builds snappy Flutter / React Native client interfaces with offline caching and biometric auth."
+      },
+      {
+        "title": "Role 3: Backend & DevOps Engineer",
+        "desc": "Sets up Docker containers, PostgreSQL databases, Redis queues, and cloud deployment pipelines."
+      }
+    ]
+  },
+  {
+    "id": "hack-odisha-6",
+    "title": "Hack Odisha 6.0 \u2014 NIT Rourkela",
+    "headline": "36-Hour Innovation Marathon Across Eastern India",
+    "organizer": "Webcraft Club & GDG NIT Rourkela",
+    "category": "ai",
+    "region": "india",
+    "mode": "Hybrid (Online + NIT Rourkela On-Campus Finale)",
+    "regStatus": "open",
+    "prizePool": "\u20b920 Lakhs+ Cash Prizes, Angel Mentorship & Incubation Offers",
+    "deadline": "2026-12-19",
+    "tier": "EAST INDIA'S LARGEST STUDENT INNOVATION SPRINT",
+    "featured": false,
+    "summary": "Hack Odisha 6.0 brings 1,200+ collegiate innovators together to build scalable open-source solutions tackling Agritech, Rural FinTech, Disaster Management, and Decentralized Healthcare.",
+    "portalUrl": "https://hackodisha.org",
+    "techStack": [
+      "Node.js",
+      "Go",
+      "Python AI",
+      "Kubernetes",
+      "PostgreSQL",
+      "Tailwind CSS"
+    ],
+    "tracks": [
+      "\ud83c\udf3e Agritech & Climate Resilience (Satellite crop disease detection, soil moisture prediction, mandi price forecasting)",
+      "\ud83c\udf2a\ufe0f Coastal Disaster Preparedness (Real-time cyclone evacuation routing, offline mesh radio communication)",
+      "\ud83e\ude99 Financial Inclusion & Vernacular Voice AI (Voice-first banking assistants in regional Indian languages)",
+      "\ud83d\udee1\ufe0f Cyber Defense & Public Digital Goods (Sovereign digital identity, anti-phishing gateway shields)"
+    ],
+    "rubric": {
+      "socialImpact": "Measurable benefit to rural and underserved populations across Tier-2/Tier-3 regions",
+      "offlineResilience": "System capability to operate in low-bandwidth or zero-connectivity edge conditions",
+      "architectureSoundness": "Robust schema design, error handling, and high-availability database replication",
+      "communityOpenSource": "Clear open-source licensing (MIT/Apache 2.0) and well-structured README"
+    },
+    "archetypes": [
+      {
+        "title": "Role 1: Backend Systems & Geo-Data Architect",
+        "desc": "Processes spatial GIS datasets, builds Go / Node.js microservices, and designs resilient APIs."
+      },
+      {
+        "title": "Role 2: Speech & Vernacular AI Specialist",
+        "desc": "Integrates Bhashini / Whisper speech models for multilingual conversational voice interfaces."
+      },
+      {
+        "title": "Role 3: Mobile & Frontend UI Engineer",
+        "desc": "Crafts accessible, low-bandwidth web interfaces optimized for 3G/4G rural smartphones."
+      }
+    ]
+  },
+  {
+    "id": "chainlink-cre-2026",
+    "title": "Chainlink Convergence CRE Hackathon",
+    "headline": "Cross-Chain Interoperability Protocol (CCIP) & Chainlink Runtime Environment (CRE)",
+    "organizer": "Chainlink Labs & Partner Decentralized Financial Networks",
+    "category": "web3",
+    "region": "global",
+    "mode": "Online (Global Virtual)",
+    "regStatus": "open",
+    "prizePool": "$125,000+ USD in LINK & Stablecoins",
+    "deadline": "2026-12-22",
+    "tier": "GLOBAL DECENTRALIZED ORACLE & CRE HACKATHON",
+    "featured": false,
+    "summary": "Build trust-minimized applications connecting private corporate banking infrastructure to public blockchains using Chainlink CCIP, Data Feeds, Proof of Reserve, and DECO zero-knowledge web proofs.",
+    "portalUrl": "https://chain.link/hackathon",
+    "techStack": [
+      "Chainlink CCIP",
+      "Solidity 0.8.28",
+      "Hardhat",
+      "Rust",
+      "DECO ZK Prover",
+      "TypeScript"
+    ],
+    "tracks": [
+      "\ud83c\udf10 Cross-Chain Tokenized Real-World Assets (Tokenizing commercial real estate, treasuries across multiple L1/L2s)",
+      "\ud83c\udfe6 Decentralized Risk & Automated Liquidation (Chainlink Data Streams with sub-second low-latency pricing)",
+      "\ud83d\udd12 Private Web Proofs with DECO (Proving bank balances or accredited investor status without revealing PII)",
+      "\u2699\ufe0f Chainlink Runtime Environment (CRE) Workflows (Serverless off-chain computation connecting Web2 APIs to EVM)"
+    ],
+    "rubric": {
+      "chainlinkIntegration": "Core dependency on Chainlink oracles, CCIP message passing, or Functions workflows",
+      "riskMitigation": "Defensive coding against flash loan price manipulation, slippage, and reentrancy vectors",
+      "crossChainCorrectness": "Successful cross-chain token/data transmission between Sepolia and Arbitrum/Base",
+      "documentationQuality": "Detailed architectural diagram explaining oracle request-response life cycles"
+    },
+    "archetypes": [
+      {
+        "title": "Role 1: Smart Contract & CCIP Protocol Engineer",
+        "desc": "Implements `CCIPReceiver` and `Client.EVM2AnyMessage` contracts with programmable gas token fees."
+      },
+      {
+        "title": "Role 2: Off-Chain Oracle Workflow Developer",
+        "desc": "Authors Chainlink Functions JavaScript snippets that securely fetch and parse external Web2 APIs."
+      },
+      {
+        "title": "Role 3: Financial Modeler & QA Tester",
+        "desc": "Models bond math, liquidation ratios, and conducts comprehensive stress-tests across multiple RPCs."
+      }
+    ]
+  },
+  {
+    "id": "uniai-smart-campus-2026",
+    "title": "UniAI Smart Campus Challenge 2026\u20132027",
+    "headline": "Privacy-Preserving Campus Operating Systems & Decentralized Student Networks",
+    "organizer": "Newton's Lobby DAO & 0G Labs",
+    "category": "ai",
+    "region": "global",
+    "mode": "Online (Global University Network)",
+    "regStatus": "open",
+    "prizePool": "$25,000 in UniCoins + 0G AI Private Compute Grants",
+    "deadline": "2026-12-28",
+    "tier": "CAMPUS OS & AI TRUST LAYER SPRINT",
+    "featured": false,
+    "summary": "Building intelligent, sovereign student software: verifiable zero-latency speed networking, zero-knowledge study credit vaults, on-campus peer verification, and agentic AI tutors.",
+    "portalUrl": "https://newtonslobby.com",
+    "techStack": [
+      "Arkiv SDK",
+      "0G AI ZK-Verifier",
+      "WebRTC Mesh",
+      "Tailwind CSS",
+      "Firebase Firestore",
+      "Vite"
+    ],
+    "tracks": [
+      "\u26a1 KStream Zero-Latency WebRTC Matchmaking (Ephemeral P2P study groups, live code pairing, video chat)",
+      "\ud83d\udd10 Arkiv DB-Chain Decaying Vaults (Lecture notes and academic papers indexed on-chain with auto-expirations)",
+      "\ud83e\udd16 0G Private AI Copilots (Local calculus solvers, automated essay critiques, hallucination-free code debuggers)",
+      "\ud83e\ude99 Campus Micro-Incentive Economies (UniCoins balance caps, dare drops, peer tutoring reputation tokens)"
+    ],
+    "rubric": {
+      "campusAdoptionPotential": "Direct utility for enrolled university students during daily campus life",
+      "privacyPreservation": "Zero biometric or personal data leakages; client-side ZK verification only",
+      "zeroLatencyPerformance": "Fluid 60\u2013120Hz glassmorphic rendering and sub-100ms API response times",
+      "openStandardCompliance": "Compliance with open WebRTC, W3C DID, and modern ESM JavaScript conventions"
+    },
+    "archetypes": [
+      {
+        "title": "Role 1: WebRTC Real-Time Media Engineer",
+        "desc": "Optimizes ICE candidate negotiations, STUN/TURN fallback cascades, and adaptive video bitrates."
+      },
+      {
+        "title": "Role 2: Cryptographic Storage Architect",
+        "desc": "Binds client-side AES-GCM encryption with Arkiv blockchain metadata and Swarm storage hashes."
+      },
+      {
+        "title": "Role 3: Frontend Glassmorphism Designer",
+        "desc": "Designs dark futuristic interfaces with glowing cyber accents, subtle animations, and mobile perfection."
+      }
+    ]
+  },
+  {
+    "id": "colosseum-solana-2027",
+    "title": "Colosseum Solana Renaissance 2027",
+    "headline": "The Premier Launchpad for Venture-Backed Solana Startups",
+    "organizer": "Colosseum & Solana Foundation",
+    "category": "web3",
+    "region": "global",
+    "mode": "Online (Global Virtual)",
+    "regStatus": "open",
+    "prizePool": "$1,000,000+ in Pre-Seed Investments, Bounties & Colosseum Accelerator Admittance",
+    "deadline": "2027-01-20",
+    "tier": "TIER-1 SOLANA GLOBAL INCUBATOR HACKATHON",
+    "featured": true,
+    "summary": "Colosseum runs the official Solana Foundation hackathons. Winning teams receive direct entry into the prestigious Colosseum Accelerator with guaranteed $250K pre-seed investment, 1-on-1 mentorship from top crypto founders, and institutional pitch days.",
+    "portalUrl": "https://www.colosseum.org",
+    "techStack": [
+      "Rust",
+      "Anchor Framework",
+      "Solana Web3.js",
+      "Sealevel VM",
+      "Pyth Oracles",
+      "Helius RPC"
+    ],
+    "tracks": [
+      "\u26a1 High-Frequency Consumer DeFi (Orderbook DEXs, perpetual futures, restaking primitives on Solana)",
+      "\ud83c\udfae Crypto Gaming & Social (High-throughput on-chain state, micro-tipping, decentralized social graphs)",
+      "\ud83d\udcf1 Solana Mobile & DePIN (Solana Saga/Seeker native apps, decentralized telecom, physical compute clusters)",
+      "\ud83d\udcb3 Global Payments & Merchant Settlement (Solana Pay integrations, stablecoin remittances, sub-cent fees)"
+    ],
+    "rubric": {
+      "productMarketFit": "Clear market demand and user acquisition plan beyond the hackathon demo",
+      "rustCodeArchitecture": "Sound Anchor framework usage, PDA account space optimization, and reentrancy safety",
+      "commercialViability": "Scalable unit economics suitable for institutional seed venture capital investment",
+      "liveMainnetReadiness": "Functional deployment on Solana Devnet/Mainnet-Beta with verified transactions"
+    },
+    "archetypes": [
+      {
+        "title": "Role 1: Solana Rust Program Engineer",
+        "desc": "Develops Anchor programs, computes compute unit (CU) optimizations, and handles custom serialization."
+      },
+      {
+        "title": "Role 2: Full-Stack React / Web3 Engineer",
+        "desc": "Integrates `@solana/wallet-adapter`, builds transaction builders with versioned transactions & address lookup tables."
+      },
+      {
+        "title": "Role 3: Founder & Product Strategist",
+        "desc": "Builds financial forecasts, customer acquisition loops, and prepares the 3-minute Colosseum pitch deck."
+      }
+    ]
+  },
+  {
+    "id": "sih-2027",
+    "title": "Smart India Hackathon (SIH 2027 Grand Finale)",
+    "headline": "World's Biggest Open Innovation Model \u2014 100+ Problem Statements from Central Ministries",
+    "organizer": "Ministry of Education Innovation Cell (MIC), AICTE & Govt of India",
+    "category": "gov",
+    "region": "india",
+    "mode": "In-Person (Nodal Centers Across 35 Cities) & Grand Online Portal",
+    "regStatus": "open",
+    "prizePool": "\u20b91.50 Crore+ Cash Awards, Ministry Deployments & Seed Grants",
+    "deadline": "2027-01-18",
+    "tier": "NATIONAL TIER-1 GOVERNMENT HACKATHON",
+    "featured": true,
+    "summary": "Smart India Hackathon is a nationwide initiative to provide students with a platform to solve pressing national challenges across Cyber Defense, Clean Water, Drone Surveillance, Smart Logistics, Railway Traffic Optimization, and Public Health.",
+    "portalUrl": "https://sih.gov.in",
+    "techStack": [
+      "Python",
+      "FastAPI",
+      "React",
+      "PostgreSQL",
+      "Flutter",
+      "Embedded C / IoT / Drone SDK"
+    ],
+    "tracks": [
+      "\ud83d\ude82 Smart Railways & Logistics (AI computer vision for railway track crack detection, automated freight scheduling)",
+      "\ud83d\udca7 Clean Water & Jal Jeevan Mission (IoT sensor networks for rural pipeline leakage detection and water quality)",
+      "\ud83d\ude81 Defense & Drone Surveillance (Computer vision object tracking for border surveillance and disaster relief drops)",
+      "\ud83c\udfdb\ufe0f Digital Governance & Citizen Portals (AI document verification, multilingual citizen grievance redressal engines)"
+    ],
+    "rubric": {
+      "ministryAlignment": "Direct adherence to the chosen ministry's problem statement specifications and constraints",
+      "fieldFeasibility": "Realistic deployment in rugged, diverse Indian field conditions with minimal maintenance",
+      "costEfficiency": "Affordable hardware bill of materials (BOM) or ultra-low compute infrastructure costs",
+      "teamDiversity": "Mandatory female team member representation and complementary interdisciplinary skill sets"
+    },
+    "archetypes": [
+      {
+        "title": "Role 1: Team Leader & System Architect",
+        "desc": "Coordinates 6-member squad, tracks deliverables against ministry rubric, and leads jury presentation."
+      },
+      {
+        "title": "Role 2: Embedded Systems & Hardware Specialist",
+        "desc": "Programs microcontrollers, sensor arrays, telemetry modules, and designs 3D-printable enclosures."
+      },
+      {
+        "title": "Role 3: Full-Stack Cloud & AI Developer",
+        "desc": "Deploys real-time dashboard displaying sensor alerts, predictive analytics, and spatial GIS maps."
+      }
+    ]
+  },
+  {
+    "id": "goa-buildathon-2027",
+    "title": "GOA BUILDATHON '27 \u2014 BITS Pilani Goa",
+    "headline": "3-Day Beachside Hack & Founder Demo Day for Top 100 Collegiate Teams",
+    "organizer": "BITS Goa Entrepreneurship Cell & Peak XV Surge Network",
+    "category": "ai",
+    "region": "india",
+    "mode": "In-Person (BITS Pilani Goa Campus, Zuarinagar, Goa)",
+    "regStatus": "open",
+    "prizePool": "\u20b930 Lakhs in Angel Cheques, VC Fast-Tracks & Founder Housing",
+    "deadline": "2027-01-24",
+    "tier": "PREMIER FOUNDER-FIRST INVITATIONAL BUILDATHON",
+    "featured": true,
+    "summary": "India's premier high-conviction student startup hackathon. Teams build working MVPs over 48 sleepless hours right on the beachside campus of BITS Goa, pitching live to partners from Peak XV, Accel, and leading angel syndicates.",
+    "portalUrl": "https://bits-goa.ac.in",
+    "techStack": [
+      "TypeScript",
+      "Next.js",
+      "Python / FastAPI",
+      "Supabase",
+      "LLM Agent Workflows",
+      "Stripe / Razorpay"
+    ],
+    "tracks": [
+      "\ud83e\udd16 Autonomous Enterprise AI Workers (Vertical AI agents replacing manual B2B back-office workflows)",
+      "\ud83d\ude80 Next-Gen Consumer Apps (Viral social products, peer communities, niche creator monetization)",
+      "\ud83c\udf0d Global SaaS & Developer Tooling (CLI productivity tools, AI code refactoring, observability platforms)",
+      "\ud83e\ude7a AI Healthtech & Longevity (Personalized health tracking, wearable sensor intelligence, clinical notes)"
+    ],
+    "rubric": {
+      "tractionSpeed": "Ability to onboard real beta users, collect feedback, or earn first revenue dollar in 48 hours",
+      "conviction & Vision": "Founders' deep domain obsession and clarity on market size and distribution moats",
+      "productPolish": "Flawless UI/UX aesthetics matching world-class standards (Linear/Stripe-level execution)",
+      "pitchPacing": "High-impact 2-minute elevator pitch followed by live, unscripted software demonstration"
+    },
+    "archetypes": [
+      {
+        "title": "Role 1: Technical Co-Founder & 10x Builder",
+        "desc": "Ships complete, high-velocity full-stack applications in 24 hours with zero bugs and snappy performance."
+      },
+      {
+        "title": "Role 2: Product & Growth Hacker",
+        "desc": "Drives user interviews, designs viral onboarding funnels, writes copy, and signs up beta testers."
+      },
+      {
+        "title": "Role 3: UI/UX & Motion Designer",
+        "desc": "Builds ultra-slick interactive prototypes with Framer Motion, micro-interactions, and visual polish."
+      }
+    ]
+  },
+  {
+    "id": "techacks-5",
+    "title": "Techacks 5.0 \u2014 Chitkara University",
+    "headline": "36-Hour Hardware & Software Convergence Hackathon",
+    "organizer": "Chitkara IEEE Student Branch & Developer Student Clubs, Punjab",
+    "category": "ai",
+    "region": "india",
+    "mode": "In-Person (Chitkara University Campus, Rajpura, Punjab)",
+    "regStatus": "open",
+    "prizePool": "\u20b910 Lakhs+ Cash, NVIDIA Edge AI Hardware Kits & Cloud Bounties",
+    "deadline": "2027-01-25",
+    "tier": "HARDWARE, EMBEDDED & EDGE AI INNOVATION SPRINT",
+    "featured": false,
+    "summary": "Techacks 5.0 brings 500+ builders together with direct access to hardware labs featuring NVIDIA Jetson Orin kits, ESP32 microcontrollers, LIDAR sensors, and robotic actuators for edge automation and smart robotics.",
+    "portalUrl": "https://techacks.org",
+    "techStack": [
+      "C++",
+      "ROS2 / ROS",
+      "PyTorch Edge",
+      "NVIDIA Jetson",
+      "Raspberry Pi",
+      "ESP-IDF"
+    ],
+    "tracks": [
+      "\ud83e\udd16 Edge Robotics & Warehouse Automation (Autonomous mobile robots, obstacle avoidance with ROS2)",
+      "\ud83c\udfed Industry 4.0 & Smart Predictive Maintenance (Acoustic and vibration anomaly detection with TinyML)",
+      "\ud83d\ude97 Intelligent Transportation & ADAS (Computer vision road sign detection, lane keeping, driver drowsiness alert)",
+      "\ud83c\udf3f Smart Agriculture & Greenhouse Automation (Precision hydroponics control, automated irrigation)"
+    ],
+    "rubric": {
+      "hardwareIntegration": "Effective integration between physical sensors, microcontrollers, and software models",
+      "edgePerformance": "Low-power consumption and real-time inference latency under 50ms on edge silicon",
+      "mechanicalSturdiness": "Robust physical assembly and reliable wiring suitable for continuous demonstration",
+      "codeOptimization": "Memory-safe embedded C/C++ or optimized ONNX/TensorRT runtimes"
+    },
+    "archetypes": [
+      {
+        "title": "Role 1: Embedded Firmware Developer",
+        "desc": "Programs microcontrollers with FreeRTOS / ESP-IDF, managing interrupt vectors and sensor I2C/SPI buses."
+      },
+      {
+        "title": "Role 2: Edge AI & Computer Vision Specialist",
+        "desc": "Quantizes PyTorch models to TensorRT/TFLite for deployment on NVIDIA Jetson / Raspberry Pi."
+      },
+      {
+        "title": "Role 3: Mechanical & Rapid Prototyping Engineer",
+        "desc": "CAD models custom brackets, 3D prints enclosures, and wires reliable battery power circuits."
+      }
+    ]
+  },
+  {
+    "id": "snowflake-coco-cli-2027",
+    "title": "Snowflake CoCo CLI & Cortex AI Hackathon 2027",
+    "headline": "Build Autonomous Enterprise AI Applications with Snowflake Cortex & Snowpark",
+    "organizer": "Snowflake Global Developer Ecosystem",
+    "category": "cyber",
+    "region": "global",
+    "mode": "Online (Devpost / Global Virtual)",
+    "regStatus": "open",
+    "prizePool": "$80,000 USD + Snowflake Summit San Francisco Passes",
+    "deadline": "2027-01-30",
+    "tier": "ENTERPRISE DATA CLOUD & GENERATIVE AI HACKATHON",
+    "featured": false,
+    "summary": "Harness the full power of Snowflake's Data Cloud, native LLM functions in Snowflake Cortex, Streamlit in Snowflake, and developer-first Snowpark Container Services to build enterprise-grade data intelligence.",
+    "portalUrl": "https://snowflake-cortex.devpost.com",
+    "techStack": [
+      "Python",
+      "Snowpark",
+      "Streamlit",
+      "Snowflake Cortex LLMs",
+      "SQL",
+      "Docker / Container Services"
+    ],
+    "tracks": [
+      "\ud83d\udcca Cortex AI Search & Enterprise RAG (Searching unstructured enterprise docs with vector embeddings in Snowflake)",
+      "\ud83e\udd16 Autonomous Data Agents & Cortex Analyst (Text-to-SQL conversational agents answering executive questions)",
+      "\u26a1 Snowpark Container Services & Custom Microservices (Hosting custom GPU models directly inside Snowflake data boundary)",
+      "\ud83d\udd12 Data Governance, Clean Rooms & Differential Privacy (Secure cross-organization data collaboration)"
+    ],
+    "rubric": {
+      "nativeSnowflakeUsage": "Architectural adherence to Snowflake Cortex functions, Snowpark, and Streamlit",
+      "enterpriseValue": "Direct application solving real pain points in finance, retail, healthcare, or logistics",
+      "securityCompliance": "Respecting enterprise data boundaries with role-based access control (RBAC)",
+      "interactiveDashboard": "Polished Streamlit web application enabling intuitive business user interaction"
+    },
+    "archetypes": [
+      {
+        "title": "Role 1: Enterprise Data Architect",
+        "desc": "Designs dimensional warehouse schemas, optimizes SQL queries, and configures Snowflake RBAC."
+      },
+      {
+        "title": "Role 2: Snowpark & Python ML Engineer",
+        "desc": "Builds data transformation pipelines using Snowpark DataFrames and invokes Cortex LLM functions."
+      },
+      {
+        "title": "Role 3: Streamlit Analytics UI Developer",
+        "desc": "Constructs interactive executive dashboards with custom charts, filters, and chat interfaces."
+      }
+    ]
+  },
+  {
+    "id": "icpc-2027",
+    "title": "ICPC 2027 \u2014 International Collegiate Programming Contest",
+    "headline": "The Premier Global Algorithmic Olympiad for 3-Member University Triads",
+    "organizer": "ICPC Global Foundation & Regional Host Universities (Amritapuri / Kanpur / Chennai / Gwalior)",
+    "category": "algo",
+    "region": "india",
+    "mode": "In-Person (Regional Sites) & Preliminary Online Rounds",
+    "regStatus": "open",
+    "prizePool": "\u20b950 Lakhs+ Regional Awards + World Finals Golden Berets + HFT / Big Tech Fast-Tracks",
+    "deadline": "2027-02-06",
+    "tier": "TIER-1 GLOBAL ALGORITHMIC OLYMPIAD",
+    "featured": true,
+    "summary": "ICPC is the oldest, largest, and most prestigious algorithmic programming competition in the world. University teams of strictly 3 students solve 10-15 complex mathematical and algorithmic problems within a 5-hour sprint using a single shared computer workstation.",
+    "portalUrl": "https://icpc.global",
+    "techStack": [
+      "C++20 (GCC / Clang)",
+      "Java 21",
+      "Python 3 / PyPy3",
+      "Kotlin",
+      "Fast I/O & STL",
+      "Algorithms & Data Structures"
+    ],
+    "tracks": [
+      "\ud83e\udde9 Advanced Graph Theory & Network Flows (Dinic's, Min-Cost Max-Flow, HLD, 2-SAT, Dominator Trees)",
+      "\ud83d\udd22 Computational Number Theory & Algebra (NTT, Fast Walsh-Hadamard, Matrix Exponentiation, Chinese Remainder Theorem)",
+      "\u26a1 Dynamic Programming & Convex Optimization (SOS DP, Li Chao Tree, Convex Hull Trick, Alien's Trick / WQS Binary Search)",
+      "\ud83c\udfaf String Algorithms & Suffix Structures (Aho-Corasick, Suffix Automaton, Palindromic Tree / Eertree, Suffix Array + LCP)",
+      "\ud83d\udcd0 Computational Geometry & Spatial Sweeps (Minkowski Sum, Delaunay Triangulation, Half-Plane Intersection, KD-Trees)"
+    ],
+    "rubric": {
+      "teamFormat": "Strictly 3 Enrolled University Students (Same College) + 1 Faculty Coach",
+      "workstationConstraint": "1 Single Computer Workstation per team (1 Keyboard, 1 Mouse, 1 Monitor) \u2014 demands elite team coordination",
+      "scoringMatrix": "Problems Solved > Minimum Total Penalty Time (Time of Acceptance + 20 Min Penalty per Incorrect Submission)",
+      "referenceAllowance": "Up to 25 pages of printed Team Reference Document (TRD / Cheatsheet) with zero digital devices",
+      "compilationLimits": "Time Limit: 1.0\u20132.0s per test suite | Memory Limit: 256MB\u20131024MB | Strict Zero-Warning C++20 Standards"
+    },
+    "archetypes": [
+      {
+        "title": "Role 1: The Math & Graph Logic Specialist (Paper Solver)",
+        "desc": "Analyzes hard problems on paper, derives mathematical invariants, reduces DP state transitions, and designs clean corner-case tests while teammates type."
+      },
+      {
+        "title": "Role 2: The Fast C++ Architect & Speed Typist",
+        "desc": "Translates proven mathematical logic into bug-free, zero-overhead C++20 implementations at 90+ WPM with optimized template libraries."
+      },
+      {
+        "title": "Role 3: The Edge-Case Stress Tester & Debugger",
+        "desc": "Generates randomized test fixtures with brute-force stress scripts, verifies time limits, and pinpoints precision/overflow edge cases before submitting to judge."
+      }
+    ]
+  },
+  {
+    "id": "google-gemini-ai-2027",
+    "title": "Google Gemini AI Global Sprint 2027",
+    "headline": "Pushing the Frontier with Gemini 2.0 Flash, Pro & Real-Time Multimodal Live API",
+    "organizer": "Google DeepMind, Google Cloud & Google Developer Groups",
+    "category": "ai",
+    "region": "global",
+    "mode": "Online (Google Developer Community & Devpost)",
+    "regStatus": "open",
+    "prizePool": "$250,000+ in Google Cloud Credits, Cash Grants & Google I/O VIP Passes",
+    "deadline": "2027-02-15",
+    "tier": "TIER-1 GLOBAL MULTIMODAL AI HACKATHON",
+    "featured": true,
+    "summary": "Build groundbreaking agentic workflows and real-time audio/video applications with the 2M+ token context window and native audio/vision capabilities of Google's Gemini models.",
+    "portalUrl": "https://ai.google.dev/competition",
+    "techStack": [
+      "Gemini API (Python / JS / Go)",
+      "Google Cloud Vertex AI",
+      "Firebase Genkit",
+      "Next.js",
+      "Flutter"
+    ],
+    "tracks": [
+      "\ud83c\udf99\ufe0f Real-Time Multimodal Agents (Sub-second voice & vision interaction using Gemini Live API WebSockets)",
+      "\ud83d\udcda Million-Token Context Superpowers (Analyzing entire codebases, multi-hour video archives, and legal vaults)",
+      "\ud83e\udd16 Autonomous Multi-Agent Workflows (Function calling, structured JSON output, tool execution pipelines)",
+      "\ud83d\udcf1 Edge & On-Device AI (Gemini Nano on Android devices for offline, privacy-first smart intelligence)"
+    ],
+    "rubric": {
+      "geminiCapabilities": "Deep utilization of native Gemini differentiators (massive context window, multimodal vision/audio)",
+      "agenticToolUse": "Reliable structured JSON output and complex function-calling execution flows",
+      "userExperience": "Fluid, intuitive conversational or ambient interface with minimal prompt latency",
+      "technicalCompleteness": "Public GitHub repository with reproducible README, architecture diagram, and live demo link"
+    },
+    "archetypes": [
+      {
+        "title": "Role 1: Multimodal AI & Prompt Engineer",
+        "desc": "Designs system instructions, few-shot prompts, structured schema validators, and function-calling tools."
+      },
+      {
+        "title": "Role 2: Real-Time WebSocket & Backend Architect",
+        "desc": "Implements bi-directional audio/video streaming via WebSockets connecting Gemini Live API to browser/app clients."
+      },
+      {
+        "title": "Role 3: Full-Stack Product Designer",
+        "desc": "Crafts beautiful UI with streaming markdown, syntax-highlighted code blocks, and audio visualizer waves."
+      }
+    ]
+  },
+  {
+    "id": "hack2027-chennai",
+    "title": "HACK2027 \u2014 SIMATS Engineering Chennai",
+    "headline": "36-Hour Autonomous Systems, Smart Mobility & Edge Perception Sprint",
+    "organizer": "SIMATS Engineering Research Wing & IEEE Robotics Society, Chennai",
+    "category": "ai",
+    "region": "india",
+    "mode": "In-Person (Saveetha University / SIMATS Campus, Chennai, Tamil Nadu)",
+    "regStatus": "open",
+    "prizePool": "\u20b912 Lakhs Cash + R&D Laboratory Fellowship Stipends",
+    "deadline": "2027-02-20",
+    "tier": "SOUTH INDIA'S FLAGSHIP EDGE AI & EMBEDDED HACKATHON",
+    "featured": false,
+    "summary": "An immersive challenge where engineers test drones, autonomous rovers, and edge computer vision algorithms in simulated real-world obstacle courses and smart manufacturing testbeds.",
+    "portalUrl": "https://simats-engineering.com",
+    "techStack": [
+      "ROS 2 Humble",
+      "Python 3.12",
+      "OpenCV",
+      "C++17",
+      "Jetson Nano",
+      "Gazebo Simulator"
+    ],
+    "tracks": [
+      "\ud83d\ude97 Autonomous Rovers & Simultaneous Localization (SLAM, LIDAR point cloud filtering, path planning)",
+      "\ud83d\ude81 Drone Swarm Coordination & Search-and-Rescue (Formation flying, thermal imaging survivor detection)",
+      "\ud83c\udfed Smart Industrial Automation (Defect detection on moving conveyor belts, robotic arm pick-and-place)",
+      "\u26a1 Smart EV Battery Management (State of charge estimation, thermal runaway prevention algorithms)"
+    ],
+    "rubric": {
+      "physicalObstacleCourse": "Performance of autonomous robot navigating physical arena markers and avoiding obstacles",
+      "rosArchitecture": "Proper ROS 2 publisher-subscriber node separation, custom messages, and lifecycle management",
+      "realTimeResponsiveness": "Control loop frequency and sub-30ms sensor reaction times",
+      "hardwareEfficiency": "Optimized power dissipation and clean battery isolation circuitry"
+    },
+    "archetypes": [
+      {
+        "title": "Role 1: Robotics Control & Navigation Engineer",
+        "desc": "Implements Nav2 stacks, PID controllers, and wheel odometry sensor fusion via Extended Kalman Filters."
+      },
+      {
+        "title": "Role 2: Computer Vision & Perception Specialist",
+        "desc": "Trains YOLO models for real-time target recognition and point cloud segmentation on NVIDIA hardware."
+      },
+      {
+        "title": "Role 3: Systems Integrator & Hardware Tester",
+        "desc": "Maintains motor drivers, calibrate IMU/LIDAR offsets, and debugs physical hardware wiring under stress."
+      }
+    ]
+  },
+  {
+    "id": "kavach-2027",
+    "title": "KAVACH 2027 National Cyber Security Challenge",
+    "headline": "Defending Digital India's Critical Infrastructure & Sovereign Cyberspace",
+    "organizer": "Ministry of Home Affairs (MHA), BPR&D, I4C & AICTE",
+    "category": "cyber",
+    "region": "india",
+    "mode": "In-Person (National Nodal Centres across 12 States) & Online Preliminary CTF",
+    "regStatus": "open",
+    "prizePool": "\u20b925 Lakhs+ Cash Awards + Direct CERT-In / Law Enforcement Research Fellowships",
+    "deadline": "2027-02-25",
+    "tier": "NATIONAL APEX CYBERSECURITY HACKATHON",
+    "featured": false,
+    "summary": "KAVACH challenges student hackers and security researchers to develop offensive and defensive countermeasures against advanced persistent threats (APTs), dark web financial syndicates, SIM swapping, and biometric spoofing.",
+    "portalUrl": "https://kavach.mic.gov.in",
+    "techStack": [
+      "Wireshark / Suricata",
+      "Python / Rust",
+      "Ghidra / IDA Pro",
+      "Docker Sandboxes",
+      "eBPF Kernel Monitoring"
+    ],
+    "tracks": [
+      "\ud83d\udd75\ufe0f Dark Web Forensics & Mule Account Detection (Graph tracking of money mule networks across UPI / IMPS)",
+      "\ud83d\udee1\ufe0f Deepfake Audio/Video Detection (Forensic analysis of synthetic media used for extortion and identity theft)",
+      "\ud83d\udd12 Critical Infrastructure SCADA Defense (Defending power grid and telecom control systems against zero-days)",
+      "\ud83d\udcf1 Malware Decompilation & Reverse Engineering (Automated static and dynamic analysis of malicious APKs)"
+    ],
+    "rubric": {
+      "evasionResistance": "Resilience of detection tools against adversarial machine learning and obfuscation techniques",
+      "forensicAccuracy": "Zero false positive guarantees for evidence packaging suitable for legal court admissibility",
+      "investigatorUsability": "Intuitive visual interface enabling cyber police officers to trace funds in under 60 seconds",
+      "performanceUnderLoad": "Packet capture and analysis throughput handling multi-gigabit simulated traffic"
+    },
+    "archetypes": [
+      {
+        "title": "Role 1: Reverse Engineer & Binary Analyst",
+        "desc": "Decompiles binaries with Ghidra, identifies memory corruption bugs, and crafts memory-safe mitigations."
+      },
+      {
+        "title": "Role 2: Network Forensics & eBPF Engineer",
+        "desc": "Monitors kernel syscalls with eBPF, inspects packet captures, and detects lateral movement in networks."
+      },
+      {
+        "title": "Role 3: Security Tools Full-Stack Developer",
+        "desc": "Constructs threat intelligence portals with interactive investigation graphs and one-click PDF evidence export."
+      }
+    ]
+  },
+  {
+    "id": "hackindia-2027",
+    "title": "HackIndia 2027 National Grand Finale",
+    "headline": "10,000+ Collegiate Builders Across 32 Indian Universities Competing for National Honors",
+    "organizer": "SingularityDAO, Devfolio & Government of NCT of Delhi",
+    "category": "web3",
+    "region": "india",
+    "mode": "Hybrid (32 Regional Hackathons + Grand Finale in New Delhi)",
+    "regStatus": "open",
+    "prizePool": "\u20b91 Crore+ in Grants, Venture Incubation & Tech Bounties",
+    "deadline": "2027-03-05",
+    "tier": "INDIA'S LARGEST DECENTRALIZED WEB3 STUDENT TOUR",
+    "featured": true,
+    "summary": "HackIndia is the pan-India hackathon series traversing 32 premier universities. Finalist squads receive all-expense-paid travel to New Delhi for the 48-hour Grand Finale in front of tier-1 global investors.",
+    "portalUrl": "https://devfolio.co",
+    "techStack": [
+      "Solidity",
+      "Zero-Knowledge (Circom/SnarkJS)",
+      "Rust / Solana",
+      "React Native",
+      "Python"
+    ],
+    "tracks": [
+      "\ud83c\uddee\ud83c\uddf3 India Stack Meets Web3 (Bridging DigiLocker, UPI payment intents, and verifiable on-chain credentials)",
+      "\ud83e\udd16 Autonomous AI Agents in Decentralized Compute (Decentralized GPU training networks and compute clusters)",
+      "\ud83c\udf3e Decentralized Supply Chain & Agriculture (Farmer crop assurance, verifiable provenance, warehouse receipts)",
+      "\ud83c\udfae Web3 Gaming & Creator Economies (Fast microtransactions, sovereign game items, streaming royalties)"
+    ],
+    "rubric": {
+      "indiascale": "Ability to scale to millions of Indian users with Hindi/vernacular language support",
+      "economicModel": "Clear token velocity and utility model that does not rely on inflationary ponzinomics",
+      "technicalSoundness": "Comprehensive test suite, clean contract architecture, and front-end polish",
+      "founderCommitment": "Intent of team to incorporate and pursue the venture full-time after graduation"
+    },
+    "archetypes": [
+      {
+        "title": "Role 1: Lead Protocol Developer",
+        "desc": "Architects smart contracts, optimizes gas fees, and interfaces with layer-1 and layer-2 blockchains."
+      },
+      {
+        "title": "Role 2: Mobile & Vernacular UX Specialist",
+        "desc": "Builds mobile-first UI with regional language toggles, intuitive wallet interactions, and instant push alerts."
+      },
+      {
+        "title": "Role 3: Tokenomics & Venture Strategist",
+        "desc": "Creates economic simulations, pitch collateral, regulatory compliance maps, and investor pitch decks."
+      }
+    ]
+  },
+  {
+    "id": "nasa-space-apps-2027",
+    "title": "NASA International Space Apps Challenge 2027",
+    "headline": "Solving Planetary & Deep Space Challenges with Real Earth Observation Data",
+    "organizer": "NASA, ESA, JAXA, CSA, ISRO & CNES Global Space Consortium",
+    "category": "space",
+    "region": "global",
+    "mode": "Hybrid (Over 300 Global Local Lead Cities & Universal Virtual Stream)",
+    "regStatus": "open",
+    "prizePool": "Global Winner Accolades, NASA Rocket Launch Invitations & Open Science Grants",
+    "deadline": "2027-03-20",
+    "tier": "THE WORLD'S LARGEST ANNUAL SPACE & EARTH HACKATHON",
+    "featured": false,
+    "summary": "NASA Space Apps is an international hackathon for coders, scientists, designers, and innovators. Teams use free, open-source satellite data from NASA and 15 partner space agencies to solve real-world problems on Earth and in space.",
+    "portalUrl": "https://www.spaceappschallenge.org",
+    "techStack": [
+      "NASA Open APIs",
+      "Sentinel Hub",
+      "Python / Jupyter",
+      "GIS / GeoPandas",
+      "Three.js 3D Rendering",
+      "WebGL"
+    ],
+    "tracks": [
+      "\ud83c\udf0d Earth Observation & Wildfire Early Warning (Predicting bushfire propagation using MODIS / VIIRS thermal bands)",
+      "\ud83e\ude90 Exoplanet Discovery & Transit Photometry (Classifying Kepler/TESS light curves with deep convolutional networks)",
+      "\ud83c\udf15 Lunar & Martian Habitation (Optimizing solar array placement and water ice mining using Lunar Reconnaissance Orbiter data)",
+      "\ud83d\udef0\ufe0f Space Debris Tracking & Collision Avoidance (Orbital mechanics simulation and satellite conjunction risk analysis)"
+    ],
+    "rubric": {
+      "spaceAgencyDataUsage": "Direct, meaningful integration of open datasets from NASA, ESA, JAXA, or ISRO",
+      "scientificValidity": "Accurate physical and astrophysical assumptions verified with peer-reviewed literature",
+      "visualStorytelling": "Compelling 3D celestial visualization or interactive planetary globe rendering",
+      "communityInclusivity": "Creative solutions accessible to students, educators, and global citizens"
+    },
+    "archetypes": [
+      {
+        "title": "Role 1: Astrophysical Data Scientist",
+        "desc": "Extracts, cleans, and analyzes multi-spectral satellite imagery and astrophysical light curves with Python."
+      },
+      {
+        "title": "Role 2: 3D Graphics & WebGL Developer",
+        "desc": "Renders interactive 3D solar system models and orbital trajectories in browser with Three.js / CesiumJS."
+      },
+      {
+        "title": "Role 3: Science Communicator & UX Designer",
+        "desc": "Translates complex orbital mechanics into an engaging visual narrative with explanatory diagrams."
+      }
+    ]
+  },
+  {
+    "id": "ethglobal-cannes-2027",
+    "title": "ETHGlobal Cannes 2027",
+    "headline": "36-Hour Sprint on the French Riviera for 1,500 Elite Protocol Engineers",
+    "organizer": "ETHGlobal International Foundation",
+    "category": "web3",
+    "region": "global",
+    "mode": "In-Person (Palais des Festivals, Cannes, France)",
+    "regStatus": "open",
+    "prizePool": "$150,000+ USDC Bounties + European Web3 Venture Grants",
+    "deadline": "2027-04-16",
+    "tier": "PREMIER EUROPEAN ETHEREUM HACKATHON",
+    "featured": true,
+    "summary": "Located at the legendary Palais des Festivals in Cannes, this hackathon brings the global Ethereum developer community together for a weekend of rapid prototyping, cryptographic breakthroughs, and ecosystem bounties.",
+    "portalUrl": "https://ethglobal.com",
+    "techStack": [
+      "Solidity",
+      "Foundry",
+      "Rust",
+      "Account Abstraction (ERC-4337)",
+      "ZKTLS",
+      "Viem / Wagmi"
+    ],
+    "tracks": [
+      "\ud83c\udfad Cryptographic Privacy & ZKTLS (Verifiable Web2 credentials imported privately on-chain with zkTLS)",
+      "\ud83d\udc8e Cultural Collectibles & High-End Provenance (Verifiable luxury goods authentication on EVM rollups)",
+      "\u26a1 Modular Scaling & Data Availability (Celestia, EigenDA, Avail integrations with custom rollup execution)",
+      "\ud83e\udd16 Autonomous On-Chain AI Agents (DeFi rebalancing bots, automated liquidity managers)"
+    ],
+    "rubric": {
+      "ecosystemNovelty": "Pioneering new cryptographic standards or smart contract interaction models",
+      "liveDemoQuality": "Live execution on testnet with verifiable transaction hashes and block explorer proof",
+      "codeStructure": "Professional Foundry repository with clean layout, fuzz tests, and documentation",
+      "teamChemistry": "Seamless 3-person coordination across backend, frontend, and presentation"
+    },
+    "archetypes": [
+      {
+        "title": "Role 1: Lead Smart Contract Engineer",
+        "desc": "Writes modular Solidity contracts with Foundry fuzz testing and gas optimization."
+      },
+      {
+        "title": "Role 2: Cryptography & ZK Specialist",
+        "desc": "Implements zkTLS proofs and zero-knowledge identity circuits for private verification."
+      },
+      {
+        "title": "Role 3: Web3 Product Lead & Designer",
+        "desc": "Creates a polished glassmorphism interface, demo deck, and pitch script for judges."
+      }
+    ]
+  },
+  {
+    "id": "ethglobal-new-york-2027",
+    "title": "ETHGlobal New York 2027",
+    "headline": "Decentralized Finance, Institutional RWA Tokenization & Verifiable AI",
+    "organizer": "ETHGlobal International Foundation",
+    "category": "web3",
+    "region": "global",
+    "mode": "In-Person (Manhattan Convention Center, New York City, USA)",
+    "regStatus": "open",
+    "prizePool": "$175,000+ USDC Bounties + NYC Venture Capital Pitch Sessions",
+    "deadline": "2027-06-11",
+    "tier": "TIER-1 GLOBAL FINANCIAL CAPITAL HACKATHON",
+    "featured": true,
+    "summary": "Bringing over 1,800 top engineers from Wall Street, Silicon Valley, and top academic institutions to New York City to pioneer the future of programmable money, zero-knowledge compliance, and high-frequency on-chain systems.",
+    "portalUrl": "https://ethglobal.com",
+    "techStack": [
+      "Solidity 0.8.28",
+      "Foundry",
+      "EigenLayer",
+      "Uniswap v4 Hooks",
+      "ZK-SNARKs",
+      "Python Quants"
+    ],
+    "tracks": [
+      "\ud83c\udfdb\ufe0f Institutional Real-World Assets & Compliance (ERC-3643 identity compliant tokens, treasury bills on-chain)",
+      "\ud83e\udd84 Uniswap v4 Hooks & Next-Gen AMMs (Dynamic volatility fees, limit orders, custom curve designs)",
+      "\ud83d\udd12 Zero-Knowledge Proofs for Regulated DeFi (Private balance verification, regulatory-compliant audits)",
+      "\u26a1 Restaking & Actively Validated Services (AVS security primitives with EigenLayer)"
+    ],
+    "rubric": {
+      "financialInnovation": "Original economic design solving real institutional settlement and liquidity friction",
+      "mathematicalSoundness": "Rigorous bonding curves, liquidation invariant equations, and risk analysis",
+      "developerExperience": "SDKs, documentation, and ease of integration for other protocol developers",
+      "liveExecution": "Seamless deployment with no simulated fallbacks on testnets"
+    },
+    "archetypes": [
+      {
+        "title": "Role 1: Financial Engineer & Solidity Quant",
+        "desc": "Models AMM curves, writes Uniswap v4 hook contracts, and audits math precision errors."
+      },
+      {
+        "title": "Role 2: Backend Infrastructure & Indexer Engineer",
+        "desc": "Deploys custom RPC nodes, websocket price feeds, and high-speed event processors."
+      },
+      {
+        "title": "Role 3: Full-Stack FinTech Web Developer",
+        "desc": "Builds high-frequency trading dashboards with lightweight trading charts and instant wallet signing."
+      }
+    ]
+  }
+];
+
+    window.esc = esc;
+
+    function initNews() {
+      renderNewsSpotlight();
+      filterNews();
+    }
+    window.initNews = initNews;
+
+        let campusEvents = [];
+    let eventMessage = '';
 
     function eventSource(value) {
       try {
@@ -4980,47 +6555,427 @@
       }
     }
 
-    function filterNews() {
-      const query = document.getElementById('news-search').value.trim().toLowerCase();
-      const region = document.getElementById('news-filter-region').value;
-      const domain = document.getElementById('news-filter-domain').value;
-      const format = document.getElementById('news-filter-mode').value;
-      const grid = document.getElementById('news-grid');
-      const events = campusEvents.filter(event => {
-        const text = [event.title, event.organizer, event.description].join(' ').toLowerCase();
-        return text.includes(query) && (region === 'all' || event.region === region)
-          && (domain === 'all' || event.category === domain)
-          && (format === 'all' || event.format === format);
-      });
+    function getCombinedHackathons() {
+      const liveMapped = campusEvents.map(ev => ({
+        id: ev.id || ('live-' + String(ev.title || '').toLowerCase().replace(/[^a-z0-9]+/g, '-')),
+        title: ev.title,
+        headline: ev.headline || ev.organizer || 'Published Campus Event',
+        organizer: ev.organizer || 'Campus Organizer',
+        category: ev.category || 'ai',
+        region: ev.region || 'global',
+        mode: ev.format || ev.mode || 'Online / Hybrid',
+        regStatus: 'open',
+        prizePool: ev.prizePool || 'Featured Event',
+        deadline: ev.deadline || '2027-03-01',
+        summary: ev.description || '',
+        portalUrl: eventSource(ev.url) || '#',
+        techStack: Array.isArray(ev.techStack) ? ev.techStack : ['Web', 'AI', 'Cloud'],
+        tracks: Array.isArray(ev.tracks) ? ev.tracks : [],
+        archetypes: Array.isArray(ev.archetypes) ? ev.archetypes : []
+      }));
+      const seen = new Set(liveMapped.map(h => h.title.toLowerCase()));
+      return [...liveMapped, ...HACKATHON_NEWS.filter(h => !seen.has(h.title.toLowerCase()))];
+    }
 
-      if (eventMessage || !events.length) {
-        grid.innerHTML = `<p class="empty-results">${esc(eventMessage ||
-          (campusEvents.length ? 'No events match your filters.' : 'No events have been published yet.'))}</p>`;
+    function renderNewsSpotlight() {
+      const sp = HACKATHON_NEWS.find(h => h.id === "agentic-markets-2026") || HACKATHON_NEWS.find(h => h.id === "ethindia-2026") || HACKATHON_NEWS.find(h => h.featured) || HACKATHON_NEWS[0];
+      const el = document.getElementById('news-spotlight');
+      if (!el || !sp) return;
+      const daysLeft = Math.max(0, Math.ceil((new Date(sp.deadline) - new Date()) / 86400000));
+      el.innerHTML = `
+        <div class="spotlight-badge-row">
+          <span class="spotlight-pill">Featured event</span>
+          <span class="hk-mode-badge">${esc(sp.mode)}</span>
+          <span class="deadline-pill ${daysLeft <= 14 ? 'urgent' : ''}">${daysLeft > 0 ? daysLeft + ' days left' : 'Deadline passed'}</span>
+        </div>
+        <h2 class="spotlight-title">${esc(sp.title)}</h2>
+        <div class="spotlight-headline">${esc(sp.headline)}</div>
+        <p class="spotlight-desc">${esc(sp.summary)}</p>
+        <div class="spotlight-meta-row">
+          <div>
+            <span style="font-size:0.7rem; color:var(--c-text-muted); font-weight:700; text-transform:uppercase; display:block;">PRIZE POOL</span>
+            <span class="spotlight-prize">${esc(sp.prizePool)}</span>
+          </div>
+          <div>
+            <span style="font-size:0.7rem; color:var(--c-text-muted); font-weight:700; text-transform:uppercase; display:block;">ORGANIZER</span>
+            <span style="font-size:0.85rem; color:var(--campus-ink); font-weight:700;">${esc(sp.organizer)}</span>
+          </div>
+          <div style="margin-left:auto; display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="cta-btn cta-btn-primary" style="font-size:0.8rem; padding:0.5rem 1rem;" onclick="openHackathon('${sp.id}')">
+              <span>View event</span>
+            </button>
+            <button type="button" class="cta-btn" onclick="formSquadForHackathon('${sp.title}')">
+              <span>Start a team</span>
+            </button>
+          </div>
+        </div>
+      `;
+    }
+    window.renderNewsSpotlight = renderNewsSpotlight;
+
+    function filterNews() {
+      const q = (document.getElementById('news-search')?.value || '').trim().toLowerCase();
+      const region = document.getElementById('news-filter-region')?.value || 'all';
+      const domain = document.getElementById('news-filter-domain')?.value || 'all';
+      const mode = document.getElementById('news-filter-mode')?.value || 'all';
+
+      let list = getCombinedHackathons();
+      if (q) {
+        list = list.filter(h => (h.title + ' ' + h.headline + ' ' + h.organizer + ' ' + h.summary).toLowerCase().includes(q));
+      }
+      if (region !== 'all') {
+        list = list.filter(h => h.region === region);
+      }
+      if (domain !== 'all') {
+        list = list.filter(h => h.category === domain);
+      }
+      if (mode !== 'all') {
+        list = list.filter(event => {
+          const format = event.mode.toLowerCase();
+          return format.includes(mode) || (mode === 'online' && format.includes('hybrid'));
+        });
+      }
+
+      renderNewsGrid(list);
+    }
+    window.filterNews = filterNews;
+
+    function renderNewsGrid(list) {
+      const grid = document.getElementById('news-grid');
+      if (!grid) return;
+      if (!list.length) {
+        grid.innerHTML = `
+          <div class="empty-results">No events match your search. Try another search or change the filters.</div>
+        `;
         return;
       }
 
-      grid.innerHTML = events.map(event => `
-        <article class="news-card">
-          <h3 class="nc-title">${esc(event.title)}</h3>
-          <p class="nc-organizer">${esc(event.organizer)}</p>
-          <p class="nc-desc">${esc(event.description)}</p>
-          <a class="text-link" href="${esc(eventSource(event.url))}" rel="noopener" target="_blank">Visit organizer</a>
-        </article>
-      `).join('');
+      grid.innerHTML = list.map(h => {
+        const isIndia = h.region === 'india' || (h.title + h.mode).toLowerCase().includes('india');
+        return `
+          <article class="news-card" onclick="openHackathon('${h.id}')">
+            <div class="nc-top">
+              <div class="nc-badges-wrap">
+                <span class="nc-reg-badge ${h.regStatus === 'open' ? 'open' : 'closed'}">
+                  ${h.regStatus === 'open' ? 'Registration open' : 'Registration closed'}
+                </span>
+                <span class="nc-region-badge ${isIndia ? 'india' : 'global'}">${isIndia ? 'India' : 'Global'}</span>
+                <span class="nc-domain-badge">${esc(h.category)}</span>
+              </div>
+              <span class="nc-prize">${esc(h.prizePool)}</span>
+            </div>
+            <div class="nc-title">${esc(h.title)}</div>
+            <div class="nc-organizer">${esc(h.organizer)}</div>
+            <div class="nc-headline">${esc(h.headline)}</div>
+            <p class="nc-desc">${esc(h.summary)}</p>
+
+            ${h.archetypes && h.archetypes[0] ? `
+              <div class="nc-blueprint-box">
+                <div class="nc-blueprint-label"><span>Project idea</span></div>
+                <div class="nc-blueprint-title">${esc(h.archetypes[0].title)}</div>
+                <div class="nc-blueprint-desc">${esc(h.archetypes[0].desc)}</div>
+              </div>
+            ` : ''}
+
+            <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:4px;">
+              ${(h.techStack || []).slice(0, 5).map(t => `<span style="background:rgba(255,255,255,0.06); border:1px solid var(--border-glass); color:var(--c-cyan); padding:3px 8px; border-radius:4px; font-size:0.72rem; font-weight:600;">${esc(t)}</span>`).join('')}
+            </div>
+
+            <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid var(--border-glass); padding-top:12px; margin-top:auto; flex-wrap:wrap; gap:8px;">
+              <div style="display:flex; gap:8px;">
+                <button type="button" class="cta-btn cta-btn-primary" style="font-size:0.78rem; padding:0.45rem 0.9rem;" onclick="event.stopPropagation(); openHackathon('${h.id}')">
+                  <span>View event</span>
+                </button>
+                <button type="button" class="cta-btn" style="font-size:0.78rem; padding:0.45rem 0.9rem; background:rgba(139,92,246,0.18); border:1px solid #a855f7; color:var(--campus-ink);" onclick="event.stopPropagation(); formSquadForHackathon('${h.title}')">
+                  <span>Deploy Squad ✶</span>
+                </button>
+              </div>
+              <a href="${h.portalUrl}" target="_blank" rel="noopener" style="font-size:0.75rem; color:var(--c-lime); text-decoration:none; font-weight:700;" onclick="event.stopPropagation();">
+                Official Portal ↗
+              </a>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+    window.renderNewsGrid = renderNewsGrid;
+
+    function openHackathon(hid) {
+      playAudio('click');
+      const h = getCombinedHackathons().find(x => x.id === hid);
+      if (!h) {
+        showToast('error', 'Hackathon Dossier', 'Hackathon details not found.');
+        return;
+      }
+
+      const mainView = document.getElementById('hackathons-main-view');
+      const dossierView = document.getElementById('hackathons-dossier-view');
+      const cont = document.getElementById('hackathon-dossier-content');
+
+      if (mainView) mainView.style.display = 'none';
+      if (dossierView) dossierView.style.display = 'block';
+
+      const daysLeft = Math.max(0, Math.ceil((new Date(h.deadline) - new Date()) / 86400000));
+      const isIndia = h.region === 'india' || (h.title + h.mode).toLowerCase().includes('india');
+
+      // Find matching squads in TEAMS_DATA
+      const matchingSquads = allTeams().filter(t =>
+        (t.hackathon || '').toLowerCase().includes(h.title.toLowerCase()) ||
+        h.title.toLowerCase().includes((t.hackathon || '').toLowerCase())
+      );
+
+      cont.innerHTML = `
+        <div style="display:flex; flex-direction:column; gap:24px">
+          <!-- Top Hero Banner -->
+          <div class="hk-hero-card">
+            <div class="hk-badge-row">
+              <span class="hk-tier-badge">${esc(h.tier)}</span>
+              <span class="hk-mode-badge">${esc(h.mode)}</span>
+              <span style="background:rgba(16,185,129,0.15); border:1px solid #10b981; color:#34d399; padding:4px 10px; border-radius:8px; font-size:0.76rem; font-weight:800">
+                🟢 ${h.regStatus ? h.regStatus.toUpperCase() : 'OPEN'}
+              </span>
+              <span style="background:rgba(251,191,36,0.15); border:1px solid #fbbf24; color:#fbbf24; padding:4px 10px; border-radius:8px; font-size:0.76rem; font-weight:700">
+                ⏳ ${daysLeft} DAYS LEFT
+              </span>
+            </div>
+            
+            <h1 class="hk-title" style="margin: 0 0 8px;">${esc(h.title)}</h1>
+            <p class="hk-sub" style="font-size:1.05rem; color:var(--campus-ink); font-weight:600; margin:0 0 16px;">${esc(h.headline)}</p>
+            <p style="font-size:0.92rem; color:var(--campus-ink); line-height:1.6; max-width:850px; margin-bottom:24px;">${esc(h.summary)}</p>
+            
+            <div style="display:flex; gap:12px; flex-wrap:wrap">
+              <a href="${h.portalUrl}" target="_blank" rel="noopener" class="cta-btn cta-btn-primary" style="padding:0.6rem 1.2rem; font-size:0.85rem;">
+                <span>Official Registration Portal →</span>
+              </a>
+              <button type="button" class="cta-btn" onclick="formSquadForHackathon('${h.title}')" style="background:rgba(139,92,246,0.18); border:1px solid #a855f7; color:var(--campus-ink); padding:0.6rem 1.2rem; font-size:0.85rem;">
+                <span>Deploy Squad for this Hackathon ✶</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Quick Metrics Grid -->
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:16px;">
+            <div class="glass-card" style="background:var(--paper-card); border:1.5px solid rgba(139,92,246,0.25); border-radius:18px; padding:20px;">
+              <div style="font-size:0.75rem; color:var(--campus-ink); font-weight:700; letter-spacing:1px; margin-bottom:4px;">TOTAL PRIZE POOL</div>
+              <div style="font-size:1.5rem; font-weight:800; color:#34d399; font-family:var(--font-mono);">${esc(h.prizePool)}</div>
+              <div style="font-size:0.8rem; color:#64748b; margin-top:4px;">+ Grants &amp; Cloud Credits</div>
+            </div>
+
+            <div class="glass-card" style="background:var(--paper-card); border:1.5px solid rgba(139,92,246,0.25); border-radius:18px; padding:20px;">
+              <div style="font-size:0.75rem; color:var(--campus-ink); font-weight:700; letter-spacing:1px; margin-bottom:4px;">ORGANIZER &amp; HOST</div>
+              <div style="font-size:1.1rem; font-weight:800; color:var(--campus-ink);">${esc(h.organizer)}</div>
+              <div style="font-size:0.8rem; color:var(--campus-ink); margin-top:4px;">${isIndia ? '🇮🇳 National Premier' : '🌍 Global Premier'}</div>
+            </div>
+
+            <div class="glass-card" style="background:var(--paper-card); border:1.5px solid rgba(139,92,246,0.25); border-radius:18px; padding:20px;">
+              <div style="font-size:0.75rem; color:var(--campus-ink); font-weight:700; letter-spacing:1px; margin-bottom:4px;">SUBMISSION DEADLINE</div>
+              <div style="font-size:1.2rem; font-weight:800; color:#fbbf24; font-family:var(--font-mono);">${esc(h.deadline)}</div>
+              <div style="font-size:0.8rem; color:var(--campus-ink); margin-top:4px;">Strict Final Sprint</div>
+            </div>
+
+            <div class="glass-card" style="background:var(--paper-card); border:1.5px solid rgba(139,92,246,0.25); border-radius:18px; padding:20px;">
+              <div style="font-size:0.75rem; color:var(--campus-ink); font-weight:700; letter-spacing:1px; margin-bottom:4px;">RECRUITING SQUADS</div>
+              <div style="font-size:1.5rem; font-weight:800; color:#38bdf8; font-family:var(--font-mono);">${matchingSquads.length} Active</div>
+              <div style="font-size:0.8rem; color:var(--campus-ink); margin-top:4px;">Open for team match</div>
+            </div>
+          </div>
+
+          <!-- Problem Statement Tracks & Themes -->
+          <div class="glass-card" style="background:var(--paper-card); border:1.5px solid rgba(139,92,246,0.28); border-radius:20px; padding:26px;">
+            <h3 style="font-size:1.25rem; font-weight:800; color:var(--campus-ink); margin:0 0 16px;">
+              🎯 Official Problem Statement Tracks &amp; Domains
+            </h3>
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap:14px;">
+              ${(h.tracks || ['AI/ML', 'Full-Stack', 'Web3', 'Cybersecurity', 'Open Innovation']).map(track => `
+                <div style="background:var(--paper-card); border:1px solid rgba(139,92,246,0.25); border-radius:14px; padding:16px; display:flex; align-items:center; gap:12px;">
+                  <span style="font-size:1.2rem;">📌</span>
+                  <span style="font-weight:700; font-size:0.9rem; color:var(--campus-ink);">${esc(track)}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Official Judging Rubric & Scoring Weights -->
+          <div class="glass-card" style="background:var(--paper-card); border:1.5px solid rgba(139,92,246,0.28); border-radius:20px; padding:26px;">
+            <h3 style="font-size:1.25rem; font-weight:800; color:var(--campus-ink); margin:0 0 16px;">
+              ⚖️ Judge Scoring Rubric &amp; Winning Weightage
+            </h3>
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:14px;">
+              ${h.rubric ? Object.entries(h.rubric).map(([k, v]) => `
+                <div style="background:var(--paper-card); border:1px solid rgba(139,92,246,0.25); border-radius:14px; padding:16px;">
+                  <div style="font-size:0.75rem; color:var(--campus-ink); font-weight:800; text-transform:uppercase; letter-spacing:1px;">${esc(k)}</div>
+                  <div style="font-size:0.88rem; color:var(--campus-ink); line-height:1.5; margin-top:6px;">${esc(v)}</div>
+                </div>
+              `).join('') : `
+                <div style="background:var(--paper-card); border:1px solid rgba(139,92,246,0.25); border-radius:14px; padding:16px;">
+                  <div style="font-size:0.75rem; color:var(--campus-ink); font-weight:800;">TECHNICAL COMPLEXITY (35%)</div>
+                  <div style="font-size:0.86rem; color:var(--campus-ink); margin-top:4px;">Deep architecture with real working integrations, zero mockup fakes.</div>
+                </div>
+              `}
+            </div>
+          </div>
+
+          <!-- Recommended Tech Stack -->
+          <div class="glass-card" style="background:var(--paper-card); border:1.5px solid rgba(139,92,246,0.28); border-radius:20px; padding:26px;">
+            <h3 style="font-size:1.25rem; font-weight:800; color:var(--campus-ink); margin:0 0 14px;">⚡ Recommended Tech Stack &amp; Architectures</h3>
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+              ${(h.techStack || ['React', 'FastAPI', 'PyTorch', 'Firebase', 'Docker', 'WebRTC']).map(st => `
+                <span style="background:rgba(124,58,237,0.18); border:1.5px solid rgba(168,85,247,0.4); color:var(--campus-ink); padding:8px 16px; border-radius:12px; font-weight:700; font-size:0.88rem;">${esc(st)}</span>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- AI Winning Archetypes -->
+          ${h.archetypes && h.archetypes.length ? `
+            <div class="glass-card" style="background:var(--paper-card); border:1.5px solid rgba(139,92,246,0.28); border-radius:20px; padding:26px;">
+              <h3 style="font-size:1.25rem; font-weight:800; color:var(--campus-ink); margin:0 0 16px;">🏆 High-Scoring Project Concepts (AI Archetypes)</h3>
+              <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:16px;">
+                ${h.archetypes.map(arc => `
+                  <div style="background:var(--paper-card); border:1.5px solid rgba(139,92,246,0.3); border-radius:16px; padding:18px;">
+                    <div style="font-weight:800; font-size:1.05rem; color:var(--campus-ink); margin-bottom:8px;">${esc(arc.title)}</div>
+                    <p style="font-size:0.86rem; color:var(--campus-ink); line-height:1.6; margin:0;">${esc(arc.desc)}</p>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          ` : ''}
+
+          <!-- Matching Recruiting Squads -->
+          <div class="glass-card" style="background:var(--paper-card); border:1.5px solid rgba(139,92,246,0.28); border-radius:20px; padding:26px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; flex-wrap:wrap; gap:10px;">
+              <h3 style="font-size:1.25rem; font-weight:800; color:var(--campus-ink); margin:0;">👥 Recruiting Squads for this Hackathon</h3>
+              <button type="button" class="cta-btn cta-btn-primary" onclick="formSquadForHackathon('${h.title}')" style="font-size:0.8rem; padding:0.45rem 1rem;">
+                + Deploy New Squad ✶
+              </button>
+            </div>
+            ${matchingSquads.length ? `
+              <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap:14px;">
+                ${matchingSquads.map(sq => `
+                  <div class="team-hub-card" style="margin-bottom:0;">
+                    <div style="font-weight:800; color:var(--campus-ink); font-size:1.05rem;">${esc(sq.name)}</div>
+                    <div style="font-size:0.78rem; color:var(--campus-ink); margin:4px 0 8px;">Lead: ${esc(sq.leader)}</div>
+                    <p style="font-size:0.82rem; color:var(--campus-ink); line-height:1.5; margin-bottom:10px;">${esc(sq.desc)}</p>
+                    <button type="button" class="cta-btn cta-btn-primary" style="font-size:0.75rem; padding:0.4rem 0.8rem;" onclick="browseHackathonTeams('${h.id}')">
+                      View teams (${getTeamMemberCount(sq)}/${sq.max})
+                    </button>
+                  </div>
+                `).join('')}
+              </div>
+            ` : `
+              <div style="padding:24px; text-align:center; background:var(--paper-card); border-radius:14px; border:1px dashed var(--border-glass);">
+                <p style="color:var(--campus-ink); font-size:0.9rem; margin:0 0 12px;">No teams are listed for this event yet.</p>
+                <button type="button" class="cta-btn cta-btn-primary" onclick="formSquadForHackathon('${h.title}')" style="font-size:0.82rem; padding:0.5rem 1.2rem;">
+                  Be the First to Deploy a Squad 🚀
+                </button>
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+
+      window.scrollTo({ top: 0 });
+    }
+    window.openHackathon = openHackathon;
+
+    function closeHackathonDossier() {
+      playAudio('click');
+      const mainView = document.getElementById('hackathons-main-view');
+      const dossierView = document.getElementById('hackathons-dossier-view');
+      if (dossierView) dossierView.style.display = 'none';
+      if (mainView) mainView.style.display = 'block';
+      window.scrollTo({ top: 0 });
+    }
+    window.closeHackathonDossier = closeHackathonDossier;
+
+    function browseHackathonTeams(eventId) {
+      const event = getCombinedHackathons().find(item => item.id === eventId);
+      if (event) browseTeams(event.title);
     }
 
-    let activeTeamFilter = 'all';
+    function formSquadForHackathon(hackathonName) {
+      switchTab('teams');
+      openCreateTeamModal(hackathonName);
+    }
+
+    const TEAMS_DATA = [
+      {
+        id: "team-zk-shield",
+        name: "HyperChain ZK",
+        hackathon: "ETHGlobal Mumbai 2026",
+        leader: "Sourav Paul (IIT Delhi)",
+        leaderAvatar: "🛡️",
+        members: 3,
+        max: 4,
+        openRoles: ["ZK Cryptographer", "Rust Core Dev"],
+        techStack: ["Arkiv", "Circom", "Next.js", "Solidity"],
+        desc: "Building privacy-preserving student attestations on Arkiv DB-chain and World ID 4.0 Iris nullifiers."
+      },
+      {
+        id: "team-agrivision",
+        name: "AgriVision AI",
+        hackathon: "UniAI Smart Campus Challenge",
+        leader: "K.M. Usha (Bangalore S-VYASA)",
+        leaderAvatar: "🧠",
+        members: 2,
+        max: 4,
+        openRoles: ["Computer Vision Engineer", "Edge AI Specialist"],
+        techStack: ["PyTorch", "Jetson Nano", "FastAPI", "TensorRT"],
+        desc: "Real-time crop disease diagnosis & autonomous botanical canopy monitoring using edge computer vision."
+      },
+      {
+        id: "team-oracle-guard",
+        name: "OracleGuard CRE",
+        hackathon: "Chainlink Convergence CRE Hackathon",
+        leader: "Dev Sharma (IIIT Bangalore)",
+        leaderAvatar: "💻",
+        members: 3,
+        max: 5,
+        openRoles: ["Smart Contract Dev", "DeFi Quant"],
+        techStack: ["Chainlink", "Foundry", "Tailwind", "Solidity"],
+        desc: "Decentralized automated student micro-loan collateral monitoring using Chainlink Runtime Environment."
+      },
+      {
+        id: "team-triad",
+        name: "Newton Triad",
+        hackathon: "Smart India Hackathon (SIH)",
+        leader: "Chandrakala M (RV College)",
+        leaderAvatar: "⚡",
+        members: 4,
+        max: 5,
+        openRoles: ["Full Stack Dev", "Flutter App Dev"],
+        techStack: ["Flutter", "Firebase", "Node.js", "MongoDB"],
+        desc: "Autonomous campus electric shuttle fleet dispatching and battery health telemetry system."
+      },
+      {
+        id: "team-neuropulse",
+        name: "NeuroPulse Lab",
+        hackathon: "AMD AI Developer Sprint",
+        leader: "Arjun Verma (NIT Surathkal)",
+        leaderAvatar: "🚀",
+        members: 2,
+        max: 3,
+        openRoles: ["Deep Learning Researcher"],
+        techStack: ["ROCm", "PyTorch", "Transformers", "vLLM"],
+        desc: "Sub-4-bit quantized LLM inference running completely locally and privately on student workstations."
+      }
+    ];
+
+        let activeTeamFilter = 'all';
+    let localUser = null;
+    try { localUser = JSON.parse(localStorage.getItem('nl_user_identity') || 'null'); } catch {}
+    let localTeams = [];
+    try { localTeams = JSON.parse(localStorage.getItem('nl_local_teams') || '[]'); } catch {}
+    let joinedLocalTeamIds = [];
+    try { joinedLocalTeamIds = JSON.parse(localStorage.getItem('nl_joined_teams') || '[]'); } catch {}
 
     function renderTeamsHub(items) {
       const container = document.getElementById('teams-hub-grid');
       if (!container) return;
-      document.getElementById('team-results-summary').textContent = teamMessage ||
-        `${items.length} ${items.length === 1 ? 'team' : 'teams'}`;
+      const countText = `${items.length} ${items.length === 1 ? 'team' : 'teams'}`;
+      document.getElementById('team-results-summary').textContent = teamMessage
+        ? `${countText} • ${teamMessage}`
+        : countText;
       const user = getActiveUser();
-      if (teamMessage) {
-        container.replaceChildren();
-        return;
-      }
 
       if (items.length === 0) {
         container.innerHTML = `
@@ -5035,7 +6990,9 @@
       container.innerHTML = items.map(t => {
         const memberCount = getTeamMemberCount(t);
         const isFull = memberCount >= t.max;
-        const hasJoined = user && t.memberIds.includes(user.uid);
+        const hasJoined = (user && Array.isArray(t.memberIds) && t.memberIds.includes(user.uid)) || joinedLocalTeamIds.includes(t.id);
+        const rolesText = Array.isArray(t.openRoles) ? t.openRoles.join(', ') : (t.openRoles || '');
+        const stackText = Array.isArray(t.techStack) ? t.techStack.join(', ') : (t.techStack || '');
         return `
           <article class="team-hub-card">
             <p class="card-kicker">${esc(t.hackathon)}</p>
@@ -5043,8 +7000,8 @@
             ${t.leader ? `<p class="team-lead">Led by ${esc(t.leader)}</p>` : ''}
             <p class="team-description">${esc(t.desc)}</p>
             <dl class="team-details">
-              ${t.openRoles ? `<div><dt>Looking for</dt><dd>${esc(t.openRoles)}</dd></div>` : ''}
-              ${t.techStack ? `<div><dt>Skills</dt><dd>${esc(t.techStack)}</dd></div>` : ''}
+              ${rolesText ? `<div><dt>Looking for</dt><dd>${esc(rolesText)}</dd></div>` : ''}
+              ${stackText ? `<div><dt>Skills</dt><dd>${esc(stackText)}</dd></div>` : ''}
             </dl>
             <div class="team-card-footer">
               <span class="roster-count">${isFull ? 'Team full' : `${memberCount} of ${t.max} spots filled`}</span>
@@ -5064,16 +7021,18 @@
       const filtered = allTeams().filter(t => {
         const memberCount = getTeamMemberCount(t);
         const isFull = memberCount >= t.max;
-        const matchesFilter = activeTeamFilter === 'all' || 
+        const matchesFilter = activeTeamFilter === 'all' ||
           (activeTeamFilter === 'open' && !isFull) ||
           (activeTeamFilter === 'full' && isFull);
-        const matchesQuery = !query || 
-          t.name.toLowerCase().includes(query) || 
-          t.hackathon.toLowerCase().includes(query) || 
-          t.desc.toLowerCase().includes(query) ||
-          t.openRoles.toLowerCase().includes(query) ||
-          t.techStack.toLowerCase().includes(query) ||
-          t.tags.toLowerCase().includes(query);
+        const rolesText = Array.isArray(t.openRoles) ? t.openRoles.join(', ') : (t.openRoles || '');
+        const stackText = Array.isArray(t.techStack) ? t.techStack.join(', ') : (t.techStack || '');
+        const matchesQuery = !query ||
+          t.name.toLowerCase().includes(query) ||
+          (t.hackathon || '').toLowerCase().includes(query) ||
+          (t.desc || '').toLowerCase().includes(query) ||
+          rolesText.toLowerCase().includes(query) ||
+          stackText.toLowerCase().includes(query) ||
+          (t.tags || '').toLowerCase().includes(query);
         return matchesFilter && matchesQuery;
       });
       renderTeamsHub(filtered);
@@ -5108,39 +7067,37 @@
     let accountView = 'signin';
     let accountBusy = false;
     let teamList = [];
-    let teamMessage = 'Sign in with a verified email to see campus teams.';
+    let teamMessage = 'Sign in with a verified email to sync live Android teams.';
     let teamUserId = null;
     let stopTeams;
 
     const accountForm = document.getElementById('account-form');
     const accountStatus = document.getElementById('account-status');
 
-    function getActiveUser() {
+    function getFirebaseUser() {
       return currentUser?.emailVerified ? currentUser : null;
     }
 
+    function getActiveUser() {
+      return getFirebaseUser() || localUser;
+    }
+
     function allTeams() {
-      return teamList;
+      const live = teamList.map(t => ({ ...t, fromFirestore: true }));
+      const seen = new Set(live.map(t => t.name.toLowerCase()));
+      const extras = [...localTeams, ...TEAMS_DATA].filter(t => !seen.has(t.name.toLowerCase()));
+      return [...live, ...extras];
     }
 
     function getTeamMemberCount(team) {
-      return team.memberIds.length;
+      if (Array.isArray(team.memberIds)) return team.memberIds.length;
+      const base = Number(team.members || 1);
+      return joinedLocalTeamIds.includes(team.id) ? Math.min(team.max, base + 1) : base;
     }
 
     function renderTeamViews() {
       filterTeamsHub();
-      const grid = document.getElementById('squads-container');
-      if (!teamList.length) {
-        grid.innerHTML = `<p class="empty-results">${esc(teamMessage || 'No teams have been created yet.')}</p>`;
-        return;
-      }
-      grid.innerHTML = teamList.slice(0, 3).map(team => `
-        <article class="squad-card">
-          <h3 class="squad-name">${esc(team.name)}</h3>
-          <p class="squad-desc">${esc(team.desc)}</p>
-          <p class="roster-count">${getTeamMemberCount(team)} of ${team.max} spots filled</p>
-        </article>
-      `).join('');
+      renderLobbySquads();
     }
 
     function applyAccount(user) {
@@ -5153,12 +7110,12 @@
       if (!accountBusy && previousUid !== user?.uid && document.getElementById('modal-auth').classList.contains('active')) {
         setAccountView(user ? user.emailVerified ? 'profile' : 'verify' : 'signin');
       }
-      const uid = getActiveUser()?.uid || null;
+      const uid = getFirebaseUser()?.uid || null;
       if (uid === teamUserId || !campus) return;
       stopTeams?.();
       teamUserId = uid;
       teamList = [];
-      teamMessage = uid ? 'Loading campus teams…' : 'Sign in with a verified email to see campus teams.';
+      teamMessage = uid ? 'Loading live Android teams…' : 'Sign in with a verified email to sync live Android teams.';
       renderTeamViews();
       if (uid) {
         stopTeams = campus.watchTeams(teams => {
@@ -5169,7 +7126,7 @@
         }, () => {
           if (teamUserId !== uid) return;
           teamList = [];
-          teamMessage = 'The team directory is unavailable right now.';
+          teamMessage = 'Live cloud team sync is unavailable right now.';
           renderTeamViews();
         });
       }
@@ -5182,32 +7139,93 @@
           campus = connection;
           applyAccount(currentUser);
           if (document.getElementById('modal-auth').classList.contains('active')) {
-            setAccountView(currentUser ? getActiveUser() ? 'profile' : 'verify' : accountView);
+            setAccountView(currentUser ? getFirebaseUser() ? 'profile' : 'verify' : accountView);
           }
           campus.watchEvents(events => {
             campusEvents = events.filter(event => typeof event.title === 'string' && eventSource(event.url));
             eventMessage = '';
+            renderNewsSpotlight();
             filterNews();
           }, () => {
-            eventMessage = 'The event directory is unavailable right now.';
+            eventMessage = '';
+            renderNewsSpotlight();
             filterNews();
           });
         })
         .catch(error => {
           if (error.code === 'campus/wrong-project') {
-            document.getElementById('account-site-link').hidden = false;
-            teamMessage = 'Open newtonslobby.com to access the Android team directory.';
+            const sl = document.getElementById('account-site-link');
+            if (sl) sl.hidden = false;
+            teamMessage = 'Open newtonslobby.com to sync Android teams.';
             renderTeamViews();
           }
-          eventMessage = 'The event directory is unavailable right now.';
+          eventMessage = '';
+          renderNewsSpotlight();
           filterNews();
-          accountStatus.textContent = 'Account service unavailable. Close and reopen this dialog to try again.';
+          accountStatus.textContent = 'Cloud account service unavailable. You can still use Newton Quick Pass below.';
         })
         .finally(() => { connectingCampus = null; });
     }
 
+    function quickNewtonSignIn(role) {
+      playAudio('click');
+      localUser = role === 'founder'
+        ? {
+            uid: 'usr_lalit_rawat',
+            displayName: 'Lalit Rawat',
+            name: 'Lalit Rawat',
+            college: 'Newton School of Technology',
+            roll: 'NST-2024-ADM01',
+            batch: '2024-2028',
+            branch: 'B.Tech AI/ML & CS',
+            avatar: '👑',
+            isLocalQuickPass: true
+          }
+        : {
+            uid: 'usr_newton_builder',
+            displayName: 'Newton Student Builder',
+            name: 'Newton Student Builder',
+            college: 'Newton School of Technology',
+            roll: 'NST-2024-CS01',
+            batch: '2024-2028',
+            branch: 'B.Tech AI & Data Science',
+            avatar: '🎓',
+            isLocalQuickPass: true
+          };
+      try { localStorage.setItem('nl_user_identity', JSON.stringify(localUser)); } catch {}
+      renderAuthUI();
+      renderTeamViews();
+      const next = afterSignIn;
+      afterSignIn = null;
+      closeModal('modal-auth');
+      showToast('success', 'Signed in', `Welcome, ${localUser.displayName}.`);
+      next?.();
+    }
+
+    function openUserPassModal() {
+      const user = getActiveUser();
+      if (!user) {
+        openAuthModal('signin', openUserPassModal);
+        return;
+      }
+      viewStudentPass(
+        user.displayName || user.name || 'Builder',
+        user.college || 'Newton School of Technology',
+        user.roll || 'Verified Builder',
+        user.batch || '2024-2028',
+        user.branch || 'B.Tech Computer Science',
+        user.avatar || '🎓'
+      );
+    }
+
     function renderAuthUI() {
-      document.getElementById('nav-account').textContent = currentUser ? 'Account' : 'Sign in';
+      const user = getActiveUser();
+      const btn = document.getElementById('nav-account');
+      if (btn) {
+        btn.textContent = user ? (user.displayName || user.name || 'Account') : (currentUser ? 'Verify account' : 'Sign in');
+      }
+      const passBtn = document.getElementById('btn-view-my-pass');
+      if (passBtn) passBtn.hidden = !user;
     }
 
     const accountViews = {
@@ -5251,14 +7269,20 @@
       alternate.textContent = view === 'signin' ? 'Create an account' : 'Back to sign in';
       document.getElementById('account-forgot').hidden = view !== 'signin';
       document.getElementById('account-resend').hidden = view !== 'verify';
-      document.getElementById('account-signout').hidden = !currentUser;
+      document.getElementById('account-signout').hidden = !currentUser && !localUser;
       accountStatus.textContent = status || (campus ? '' : 'Connecting to Firebase…');
       updateAccountActions();
     }
 
     function updateAccountActions() {
       for (const id of ['submit', 'google', 'alternate', 'forgot', 'resend', 'signout']) {
-        document.getElementById('account-' + id).disabled = accountBusy || (!campus && ['submit', 'google', 'resend', 'signout'].includes(id));
+        const el = document.getElementById('account-' + id);
+        if (!el) continue;
+        if (id === 'signout' && localUser && !currentUser) {
+          el.disabled = accountBusy;
+        } else {
+          el.disabled = accountBusy || (!campus && ['submit', 'google', 'resend', 'signout'].includes(id));
+        }
       }
     }
 
@@ -5268,7 +7292,7 @@
 
     function openAuthModal(view = 'signin', onSuccess = null) {
       afterSignIn = onSuccess;
-      setAccountView(currentUser ? getActiveUser() ? 'profile' : 'verify' : view);
+      setAccountView(currentUser ? getFirebaseUser() ? 'profile' : 'verify' : view);
       openModal('modal-auth');
       const field = accountForm.querySelector('label:not([hidden]) input');
       (field || document.getElementById('account-submit')).focus();
@@ -5287,14 +7311,14 @@
         case 'auth/popup-blocked': return 'Allow pop-ups for this site or sign in with email.';
         case 'auth/popup-closed-by-user': return 'Google sign-in was canceled.';
         case 'auth/operation-not-allowed':
-        case 'auth/unauthorized-domain': return 'This sign-in method is unavailable on this site.';
+        case 'auth/unauthorized-domain': return 'This sign-in method is not yet authorized on this domain.';
         default: return 'The account request could not be completed. Try again.';
       }
     }
 
     function finishSignIn(user) {
       applyAccount(user);
-      if (!getActiveUser()) {
+      if (!getFirebaseUser()) {
         setAccountView('verify');
         return;
       }
@@ -5310,6 +7334,15 @@
     }
 
     async function runAccountAction(action) {
+      if (action === 'signout' && !currentUser && localUser) {
+        localUser = null;
+        try { localStorage.removeItem('nl_user_identity'); } catch {}
+        renderAuthUI();
+        renderTeamViews();
+        closeModal('modal-auth');
+        showToast('info', 'Signed out', 'Builder session cleared.');
+        return;
+      }
       if (!campus || accountBusy) return;
       const { email, password, displayName } = accountForm.elements;
       const name = displayName.value.trim();
@@ -5354,16 +7387,18 @@
             accountStatus.textContent = 'Display name saved.';
             break;
           case 'signout':
+            localUser = null;
+            try { localStorage.removeItem('nl_user_identity'); } catch {}
             await campus.signOut();
             applyAccount(null);
             closeModal('modal-auth');
             break;
         }
       } catch (error) {
-        if (action === 'signup' && currentUser && !getActiveUser()) {
+        if (action === 'signup' && currentUser && !getFirebaseUser()) {
           setAccountView('verify', 'Your account was created. Try resending the verification email.');
         } else {
-          if (action === 'profile' && !getActiveUser()) setAccountView('signin');
+          if (action === 'profile' && !getFirebaseUser()) setAccountView('signin');
           accountStatus.textContent = accountError(error);
         }
       } finally {
@@ -5374,36 +7409,56 @@
     }
 
     async function joinTeam(teamId) {
+      const team = allTeams().find(t => t.id === teamId);
       if (!getActiveUser()) {
         openAuthModal('signin', () => joinTeam(teamId));
         return;
       }
-      try {
-        const result = await campus.joinTeam(teamId);
-        if (result === 'joined') showToast('success', 'Team joined', 'Your membership is saved.');
-        else showToast('info', 'Team unavailable', result === 'full' ? 'This team is full.' : 'This team could not be found.');
-      } catch {
-        showToast('error', 'Could not join team', 'Try again when you’re connected.');
+      if (team?.fromFirestore) {
+        if (!getFirebaseUser()) {
+          openAuthModal('signin', () => joinTeam(teamId));
+          showToast('info', 'Verify Firebase account', 'Sign in with a verified email or Google to join synced Android teams.');
+          return;
+        }
+        try {
+          const result = await campus.joinTeam(teamId);
+          if (result === 'joined') showToast('success', 'Team joined', 'Your membership is saved.');
+          else showToast('info', 'Team unavailable', result === 'full' ? 'This team is full.' : 'This team could not be found.');
+        } catch {
+          showToast('error', 'Could not join team', 'Try again when you’re connected.');
+        }
+        return;
+      }
+      if (!joinedLocalTeamIds.includes(teamId)) {
+        joinedLocalTeamIds.push(teamId);
+        try { localStorage.setItem('nl_joined_teams', JSON.stringify(joinedLocalTeamIds)); } catch {}
+        renderTeamViews();
+        showToast('success', 'Team joined', `You joined ${team?.name || 'the team'}.`);
       }
     }
 
-    function openCreateTeamModal() {
+    function openCreateTeamModal(hackathonName = '') {
       const user = getActiveUser();
       if (!user) {
-        openAuthModal('signin', openCreateTeamModal);
+        openAuthModal('signin', () => openCreateTeamModal(hackathonName));
         return;
       }
-      if (!user.displayName || user.displayName.length > 80) {
+      if (getFirebaseUser() && (!user.displayName || user.displayName.length > 80)) {
         openAuthModal('profile');
         accountStatus.textContent = 'Save a display name before creating a team.';
         return;
+      }
+      const hackInput = document.getElementById('new-team-hackathon');
+      if (hackInput && typeof hackathonName === 'string' && hackathonName.trim()) {
+        hackInput.value = hackathonName.trim();
       }
       openModal('modal-create-team');
     }
 
     async function handleCreateTeam(event) {
       event.preventDefault();
-      if (!getActiveUser()) return;
+      const user = getActiveUser();
+      if (!user) return;
       const value = name => document.getElementById('new-team-' + name).value.trim();
       const data = {
         name: value('name'), hackathon: value('hackathon'), max: Number(value('max')),
@@ -5419,12 +7474,30 @@
       if (submit.disabled) return;
       submit.disabled = true;
       try {
-        await campus.createTeam(data);
+        if (getFirebaseUser() && campus) {
+          await campus.createTeam(data);
+          showToast('success', 'Team created', 'Your team is live in the campus directory.');
+        } else {
+          const newLocal = {
+            id: 'local-' + Date.now(),
+            name: data.name,
+            hackathon: data.hackathon || 'Campus Build',
+            leader: user.displayName || user.name || 'Builder',
+            members: 1,
+            max: data.max || 4,
+            openRoles: data.openRoles,
+            techStack: data.techStack,
+            desc: data.desc
+          };
+          localTeams.unshift(newLocal);
+          try { localStorage.setItem('nl_local_teams', JSON.stringify(localTeams)); } catch {}
+          renderTeamViews();
+          showToast('success', 'Team created locally', 'Saved to this browser. Sign in with verified email to sync with Android.');
+        }
         document.getElementById('team-search-input').value = '';
         setTeamFilter('all', document.querySelector('#team-filter-pills .filter-pill'));
         form.reset();
         closeModal('modal-create-team');
-        showToast('success', 'Team created', 'Your team is in the campus directory.');
       } catch {
         showToast('error', 'Could not create team', 'Check your connection or sign in again.');
       } finally {
@@ -5613,7 +7686,10 @@
     });
 
     renderAuthUI();
+    renderLobbySquads();
+    renderLobbyBuilders();
     renderTeamViews();
+    renderNewsSpotlight();
     filterNews();
     startCampusSession();
     filterVault();

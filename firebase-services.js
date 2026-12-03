@@ -15,10 +15,6 @@ async function initializeServices() {
   if (config.projectId !== APP_PROJECT_ID && !localDemo) {
     throw Object.assign(new Error('This site is connected to a different Firebase project.'), { code: 'campus/wrong-project' });
   }
-  if (location.protocol === 'https:') {
-    // Use the Hosting domain that served the config for Firebase's OAuth helper.
-    config.authDomain = location.host;
-  }
   const app = initializeApp(config);
   return { app, auth: getAuth(app) };
 }

@@ -1,21 +1,16 @@
 {
-  "database": {
-    "rules": "database.rules.json"
-  },
-  "storage": {
-    "rules": "storage.rules"
-  },
   "hosting": {
     "public": ".",
     "ignore": [
       "firebase.json",
-      "firestore.rules",
-      "storage.rules",
-      "database.rules.json",
       "**/node_modules/**",
       "**/.git/**",
       "newtonslobby.apk",
-      "*.apk"
+      "*.apk",
+      "app.js",
+      "real_data_constants.js",
+      "index.html.web3_upgrade",
+      "server/**"
     ],
     "rewrites": [
       {

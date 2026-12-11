@@ -480,8 +480,38 @@ body.modal-open { overflow: hidden; }
 }
 
 #account-form label { display: grid; gap: .35rem; }
-#account-form [hidden], .account-actions [hidden], #nav-auth-container [hidden], #local-session-banner[hidden] { display: none; }
+#account-form [hidden], .account-actions [hidden], #nav-auth-container [hidden], #local-session-banner[hidden], .modal-box [hidden] { display: none; }
 .account-actions { display: flex; flex-wrap: wrap; gap: .25rem .9rem; margin-top: .8rem; }
 #account-status { margin-top: .65rem; }
 #section-speedlink .video-room-container { grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); }
 #account-site-link[hidden] { display: none; }
+.google-auth-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .55rem;
+  width: 100%;
+  background: #fff;
+  color: #1f2937;
+  border: 1px solid #d1d5db;
+  font-weight: 650;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .08);
+}
+.google-auth-btn:hover { background: #f9fafb; border-color: #9ca3af; }
+.nav-google-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+}
+.google-linked-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  padding: .2rem .55rem;
+  border-radius: 999px;
+  background: #e6f4ea;
+  border: 1px solid #b7dfc2;
+  color: #1e5b34;
+  font-size: .74rem;
+  font-weight: 700;
+}

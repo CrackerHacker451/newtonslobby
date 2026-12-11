@@ -3552,6 +3552,15 @@
         <div class="nav-actions">
           <div id="nav-auth-container" class="nav-auth-container">
             <button type="button" class="nav-auth-btn" id="nav-account" onclick="openAuthModal()">Sign in</button>
+            <button type="button" class="nav-auth-btn nav-google-btn" id="nav-google-btn" onclick="triggerGoogleSignInFromNav()">
+              <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
+                <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
+              </svg>
+              <span>Google</span>
+            </button>
             <button type="button" class="nav-auth-btn signout-btn" id="nav-signout-btn" onclick="runAccountAction('signout')" hidden>Sign out</button>
           </div>
           <div class="nav-corner-container">
@@ -3988,14 +3997,30 @@
     <div class="modal-box">
       <button type="button" class="modal-close-btn" onclick="closeModal('modal-auth')">✕</button>
       <h3 class="modal-title" id="account-heading">Sign in</h3>
-      <p class="modal-subtitle" id="account-description">Use your email, Google account, or Newton Student ID.</p>
+      <p class="modal-subtitle" id="account-description">Use your Google account, email, or Newton Student ID.</p>
 
       <div id="local-session-banner" hidden style="margin-bottom: 1rem; padding: 0.75rem 0.9rem; border: 1px solid var(--border-glass); border-radius: 8px; background: var(--campus-wash); display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap;">
-        <div id="local-session-text" style="font-size: 0.85rem; font-weight: 600;"></div>
-        <div style="display: flex; gap: 0.5rem;">
+        <div>
+          <div id="local-session-text" style="font-size: 0.85rem; font-weight: 600;"></div>
+          <div id="google-link-status" style="margin-top: 0.35rem;"></div>
+        </div>
+        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+          <button type="button" class="dashboard-btn" id="banner-link-google" onclick="runAccountAction('link-google')" hidden>Link Google</button>
           <button type="button" class="dashboard-btn" onclick="openUserPassModal()">🪪 Pass</button>
           <button type="button" class="dashboard-btn" onclick="runAccountAction('signout')">Sign out</button>
         </div>
+      </div>
+
+      <div id="google-primary-wrap" style="margin-bottom: 1rem;">
+        <button type="button" id="account-google" class="dashboard-btn google-auth-btn" onclick="runAccountAction('google')">
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
+            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
+          </svg>
+          <span id="account-google-label">Continue with Google</span>
+        </button>
       </div>
 
       <form id="account-form" class="profile-form" onsubmit="submitAccount(event)">
@@ -4011,7 +4036,7 @@
         <button type="submit" id="account-submit" class="dashboard-btn dashboard-btn-primary">Sign in</button>
       </form>
       <div id="account-actions" class="account-actions">
-        <button type="button" id="account-google" class="dashboard-btn" onclick="runAccountAction('google')" disabled>Continue with Google</button>
+        <button type="button" id="account-link-google" class="dashboard-btn" onclick="runAccountAction('link-google')" hidden>Link Google account</button>
         <button type="button" id="account-alternate" class="text-link" onclick="toggleAccountForm()">Create an account</button>
         <button type="button" id="account-forgot" class="text-link" onclick="setAccountView('reset')">Forgot password?</button>
         <button type="button" id="account-resend" class="text-link" onclick="runAccountAction('resend')" hidden>Resend verification email</button>
@@ -7219,8 +7244,13 @@
       );
     }
 
+    function hasGoogleProvider(user = currentUser) {
+      return Boolean(user?.providerData?.some(p => p?.providerId === 'google.com'));
+    }
+
     function renderAuthUI() {
       const user = getActiveUser();
+      const googleLinked = hasGoogleProvider();
       const btn = document.getElementById('nav-account');
       if (btn) {
         if (user) {
@@ -7230,6 +7260,11 @@
           btn.textContent = 'Sign in';
         }
       }
+      const navGoogle = document.getElementById('nav-google-btn');
+      if (navGoogle) {
+        navGoogle.hidden = Boolean(user);
+        navGoogle.style.display = user ? 'none' : 'inline-flex';
+      }
       const navSignout = document.getElementById('nav-signout-btn');
       if (navSignout) {
         navSignout.hidden = !user;
@@ -7237,6 +7272,8 @@
       }
       const banner = document.getElementById('local-session-banner');
       const bannerText = document.getElementById('local-session-text');
+      const linkStatus = document.getElementById('google-link-status');
+      const bannerLinkBtn = document.getElementById('banner-link-google');
       if (banner && bannerText) {
         const showBanner = Boolean(user);
         banner.hidden = !showBanner;
@@ -7244,11 +7281,25 @@
         if (showBanner) {
           const name = user.displayName || user.name || user.email || 'Builder';
           const mode = currentUser
-            ? (currentUser.emailVerified ? 'Verified Firebase Account' : 'Signed in (email verification pending)')
+            ? (currentUser.emailVerified ? 'Verified Firebase Account' : 'Signed in (verification pending)')
             : 'Newton Builder Pass';
           bannerText.textContent = `Signed in as ${name} • ${mode}`;
+          if (linkStatus) {
+            linkStatus.innerHTML = googleLinked
+              ? `<span class="google-linked-pill">✓ Google Auth linked</span>`
+              : `<span style="font-size:0.75rem; color:var(--c-text-secondary);">Google Auth not linked yet</span>`;
+          }
+          if (bannerLinkBtn) {
+            bannerLinkBtn.hidden = googleLinked;
+          }
         }
       }
+    }
+
+    async function triggerGoogleSignInFromNav() {
+      playAudio('click');
+      openAuthModal('signin');
+      await runAccountAction('google');
     }
 
     const accountViews = {
@@ -7295,7 +7346,15 @@
 
       const submit = document.getElementById('account-submit');
       submit.textContent = action;
-      document.getElementById('account-google').hidden = !['signin', 'signup'].includes(view);
+      const showGoogle = ['signin', 'signup'].includes(view);
+      const googleWrap = document.getElementById('google-primary-wrap');
+      if (googleWrap) googleWrap.hidden = !showGoogle;
+      const googleBtn = document.getElementById('account-google');
+      if (googleBtn) googleBtn.hidden = !showGoogle;
+      const linkGoogleBtn = document.getElementById('account-link-google');
+      if (linkGoogleBtn) {
+        linkGoogleBtn.hidden = !(getActiveUser() && !hasGoogleProvider());
+      }
       const alternate = document.getElementById('account-alternate');
       alternate.hidden = view === 'profile' || view === 'verify';
       alternate.textContent = view === 'signin' ? 'Create an account' : 'Back to sign in';
@@ -7308,17 +7367,21 @@
     }
 
     function updateAccountActions() {
-      for (const id of ['submit', 'google', 'alternate', 'forgot', 'resend', 'signout']) {
+      for (const id of ['submit', 'google', 'link-google', 'alternate', 'forgot', 'resend', 'signout']) {
         const el = document.getElementById('account-' + id);
         if (!el) continue;
         if (id === 'signout' && (localUser || currentUser)) {
           el.disabled = accountBusy;
         } else if (id === 'submit' && accountView === 'signin') {
           el.disabled = accountBusy;
+        } else if (['google', 'link-google'].includes(id)) {
+          el.disabled = accountBusy;
         } else {
-          el.disabled = accountBusy || (!campus && ['submit', 'google', 'resend', 'signout'].includes(id));
+          el.disabled = accountBusy || (!campus && ['submit', 'resend', 'signout'].includes(id));
         }
       }
+      const bannerLinkBtn = document.getElementById('banner-link-google');
+      if (bannerLinkBtn) bannerLinkBtn.disabled = accountBusy;
     }
 
     function toggleAccountForm() {
@@ -7345,8 +7408,11 @@
         case 'auth/weak-password':
         case 'auth/password-does-not-meet-requirements': return 'Password does not meet security requirements (use at least 8-12 mixed characters).';
         case 'auth/too-many-requests': return 'Too many attempts. Please wait a moment and try again.';
-        case 'auth/popup-blocked': return 'Browser blocked the Google popup. Allow pop-ups or sign in with email / Newton ID.';
+        case 'auth/popup-blocked': return 'Browser blocked the Google popup. Redirecting or allow pop-ups for this site.';
         case 'auth/popup-closed-by-user': return 'Google sign-in popup was closed before finishing.';
+        case 'auth/provider-already-linked': return 'Your account is already linked with Google Auth.';
+        case 'auth/credential-already-in-use': return 'That Google account is already linked to another user. Sign out and continue with Google directly.';
+        case 'auth/account-exists-with-different-credential': return 'An account already exists with that email. Sign in with your password first, then click Link Google.';
         case 'auth/operation-not-allowed':
         case 'auth/unauthorized-domain': return `Sign-in unavailable on this domain (${error.code}). Sign in with your Newton Student ID above.`;
         default: return `Could not complete sign-in${error?.code ? ' (' + error.code + ')' : ''}. Try again or sign in with your Newton Student ID.`;
@@ -7486,7 +7552,39 @@
               accountStatus.textContent = 'Redirecting to Google sign-in…';
               return;
             }
+            if (localUser && !cred.user.displayName && localUser.displayName) {
+              try { await campus.saveName(localUser.displayName); } catch {}
+            }
+            localUser = null;
+            try { localStorage.removeItem('nl_user_identity'); } catch {}
             finishSignIn(cred.user, false);
+            break;
+          }
+          case 'link-google': {
+            if (currentUser) {
+              const res = await campus.linkWithGoogle();
+              if (!res) {
+                accountStatus.textContent = 'Redirecting to Google to link your account…';
+                return;
+              }
+              applyAccount(res.user);
+              setAccountView('profile', res.alreadyLinked
+                ? 'Your account is already linked with Google Auth.'
+                : 'Linked with Google Auth successfully!');
+              showToast('success', 'Google Auth Linked', 'Your account is now connected and verified with Google.');
+            } else {
+              const cred = await campus.signInWithGoogle();
+              if (!cred) {
+                accountStatus.textContent = 'Redirecting to Google to link your account…';
+                return;
+              }
+              if (localUser && !cred.user.displayName && localUser.displayName) {
+                try { await campus.saveName(localUser.displayName); } catch {}
+              }
+              localUser = null;
+              try { localStorage.removeItem('nl_user_identity'); } catch {}
+              finishSignIn(cred.user, false);
+            }
             break;
           }
           case 'signup': {

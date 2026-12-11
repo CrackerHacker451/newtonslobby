@@ -1,6 +1,7 @@
 import {
-  createUserWithEmailAndPassword, getRedirectResult, GoogleAuthProvider, onIdTokenChanged, sendEmailVerification,
-  sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, signInWithRedirect, signOut, updateProfile
+  createUserWithEmailAndPassword, getRedirectResult, GoogleAuthProvider, linkWithPopup, linkWithRedirect,
+  onIdTokenChanged, sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword,
+  signInWithPopup, signInWithRedirect, signOut, updateProfile
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import {
   collection, doc, getFirestore, limit, onSnapshot, query,
@@ -30,6 +31,31 @@ export async function connectCampus(onUserChanged) {
       } catch (error) {
         if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment'].includes(error?.code)) {
           await signInWithRedirect(auth, provider);
+          return null;
+        }
+        throw error;
+      }
+    },
+    async linkWithGoogle() {
+      const user = auth.currentUser;
+      if (!user) {
+        throw Object.assign(new Error('No Firebase account signed in.'), { code: 'campus/no-user' });
+      }
+      const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: 'select_account' });
+      try {
+        const result = await linkWithPopup(user, provider);
+        await result.user.reload();
+        await result.user.getIdToken(true);
+        return result;
+      } catch (error) {
+        if (error?.code === 'auth/provider-already-linked') {
+          await user.reload();
+          await user.getIdToken(true);
+          return { user, alreadyLinked: true };
+        }
+        if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment'].includes(error?.code)) {
+          await linkWithRedirect(user, provider);
           return null;
         }
         throw error;

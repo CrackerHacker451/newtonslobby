@@ -7240,7 +7240,10 @@
         }
       }
       const navSignout = document.getElementById('nav-signout-btn');
-      if (navSignout) navSignout.hidden = !user;
+      if (navSignout) {
+        navSignout.hidden = !user;
+        navSignout.style.display = user ? 'inline-flex' : 'none';
+      }
       const passBtn = document.getElementById('btn-view-my-pass');
       if (passBtn) passBtn.hidden = !user;
       const banner = document.getElementById('local-session-banner');

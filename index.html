@@ -3552,6 +3552,7 @@
         <div class="nav-actions">
           <div id="nav-auth-container" class="nav-auth-container">
             <button type="button" class="nav-auth-btn" id="nav-account" onclick="openAuthModal()">Sign in</button>
+            <button type="button" class="nav-auth-btn signout-btn" id="nav-signout-btn" onclick="runAccountAction('signout')" hidden>Sign out</button>
           </div>
           <div class="nav-corner-container">
             <button type="button" id="nav-corner-menu-btn" class="nav-corner-menu-btn" onclick="toggleCornerMenu()"
@@ -3987,18 +3988,27 @@
     <div class="modal-box">
       <button type="button" class="modal-close-btn" onclick="closeModal('modal-auth')">✕</button>
       <h3 class="modal-title" id="account-heading">Sign in</h3>
-      <p class="modal-subtitle" id="account-description">Use your email address or Google account.</p>
+      <p class="modal-subtitle" id="account-description">Use your email, Google account, or Newton Student ID.</p>
+
+      <div id="local-session-banner" hidden style="margin-bottom: 1rem; padding: 0.75rem 0.9rem; border: 1px solid var(--border-glass); border-radius: 8px; background: var(--campus-wash); display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap;">
+        <div id="local-session-text" style="font-size: 0.85rem; font-weight: 600;"></div>
+        <div style="display: flex; gap: 0.5rem;">
+          <button type="button" class="dashboard-btn" onclick="openUserPassModal()">🪪 Pass</button>
+          <button type="button" class="dashboard-btn" onclick="runAccountAction('signout')">Sign out</button>
+        </div>
+      </div>
+
       <form id="account-form" class="profile-form" onsubmit="submitAccount(event)">
         <label id="account-name-row" hidden>Display name
           <input name="displayName" class="cyber-input" autocomplete="nickname" maxlength="80">
         </label>
-        <label id="account-email-row">Email address
-          <input name="email" type="email" class="cyber-input" autocomplete="email" maxlength="254">
+        <label id="account-email-row"><span id="account-email-label">Email or Newton ID / Username</span>
+          <input name="email" type="text" class="cyber-input" autocomplete="username" maxlength="254" placeholder="you@email.com or lalit_rawat">
         </label>
         <label id="account-password-row">Password
-          <input name="password" type="password" class="cyber-input" autocomplete="current-password" spellcheck="false">
+          <input name="password" type="password" class="cyber-input" autocomplete="current-password" spellcheck="false" placeholder="Enter password">
         </label>
-        <button type="submit" id="account-submit" class="dashboard-btn dashboard-btn-primary" disabled>Sign in</button>
+        <button type="submit" id="account-submit" class="dashboard-btn dashboard-btn-primary">Sign in</button>
       </form>
       <div id="account-actions" class="account-actions">
         <button type="button" id="account-google" class="dashboard-btn" onclick="runAccountAction('google')" disabled>Continue with Google</button>
@@ -4011,7 +4021,7 @@
       <a class="text-link" id="account-site-link" href="https://newtonslobby.com" hidden>Open the shared campus website</a>
 
       <div id="newton-quick-auth" style="margin-top: 1.1rem; padding-top: 1rem; border-top: 1px solid var(--border-glass);">
-        <p style="font-size: 0.82rem; font-weight: 700; margin: 0 0 0.5rem;">Or quick Newton Builder Pass (browser session)</p>
+        <p style="font-size: 0.82rem; font-weight: 700; margin: 0 0 0.5rem;">Or 1-click Newton Builder Pass (instant browser access)</p>
         <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
           <button type="button" class="dashboard-btn" onclick="quickNewtonSignIn('founder')">👑 Lalit Rawat</button>
           <button type="button" class="dashboard-btn" onclick="quickNewtonSignIn('student')">🎓 Newton Builder</button>
@@ -7079,7 +7089,7 @@
     }
 
     function getActiveUser() {
-      return getFirebaseUser() || localUser;
+      return currentUser || localUser;
     }
 
     function allTeams() {
@@ -7222,17 +7232,38 @@
       const user = getActiveUser();
       const btn = document.getElementById('nav-account');
       if (btn) {
-        btn.textContent = user ? (user.displayName || user.name || 'Account') : (currentUser ? 'Verify account' : 'Sign in');
+        if (user) {
+          const label = user.displayName || user.name || user.email || 'Account';
+          btn.textContent = `${user.avatar ? user.avatar + ' ' : ''}${label}`;
+        } else {
+          btn.textContent = 'Sign in';
+        }
       }
+      const navSignout = document.getElementById('nav-signout-btn');
+      if (navSignout) navSignout.hidden = !user;
       const passBtn = document.getElementById('btn-view-my-pass');
       if (passBtn) passBtn.hidden = !user;
+      const banner = document.getElementById('local-session-banner');
+      const bannerText = document.getElementById('local-session-text');
+      if (banner && bannerText) {
+        const showBanner = Boolean(user);
+        banner.hidden = !showBanner;
+        banner.style.display = showBanner ? 'flex' : 'none';
+        if (showBanner) {
+          const name = user.displayName || user.name || user.email || 'Builder';
+          const mode = currentUser
+            ? (currentUser.emailVerified ? 'Verified Firebase Account' : 'Signed in (email verification pending)')
+            : 'Newton Builder Pass';
+          bannerText.textContent = `Signed in as ${name} • ${mode}`;
+        }
+      }
     }
 
     const accountViews = {
-      signin: ['Sign in', 'Use your email address or Google account.', 'Sign in'],
-      signup: ['Create an account', 'Use an email you can verify and a password of at least 12 characters.', 'Create account'],
+      signin: ['Sign in', 'Use your email, Google account, or Newton Student ID.', 'Sign in'],
+      signup: ['Create an account', 'Enter your name, email address, and a password.', 'Create account'],
       reset: ['Reset your password', 'Enter the email address for your account.', 'Send reset link'],
-      verify: ['Verify your email', 'Open the verification email, then return here.', 'I verified my email'],
+      verify: ['Verify your email', 'Open the verification email to sync live Android teams, or close this dialog to keep browsing.', 'I verified my email'],
       profile: ['Your account', 'Your display name is shared when you create a team.', 'Save display name']
     };
 
@@ -7244,9 +7275,18 @@
       const showPassword = view === 'signin' || view === 'signup';
       document.getElementById('account-heading').textContent = heading;
       document.getElementById('account-description').textContent =
-        view === 'verify' || view === 'profile' ? `${currentUser?.email || ''}. ${description}` : description;
+        view === 'verify' || view === 'profile' ? `${currentUser?.email || ''}${currentUser?.email ? '. ' : ''}${description}` : description;
+
+      const emailLabel = document.getElementById('account-email-label');
+      if (emailLabel) {
+        emailLabel.textContent = view === 'signin' ? 'Email or Newton ID / Username' : 'Email address';
+      }
 
       const fields = accountForm.elements;
+      fields.email.type = view === 'signin' ? 'text' : 'email';
+      fields.email.autocomplete = view === 'signin' ? 'username' : 'email';
+      fields.email.placeholder = view === 'signin' ? 'you@email.com or lalit_rawat' : 'you@email.com';
+
       for (const [id, field, visible] of [
         ['account-name-row', fields.displayName, showName],
         ['account-email-row', fields.email, showEmail],
@@ -7257,9 +7297,9 @@
         field.required = visible;
       }
       fields.password.value = '';
-      fields.password.minLength = view === 'signup' ? 12 : 0;
+      fields.password.minLength = view === 'signup' ? 6 : 0;
       fields.password.autocomplete = view === 'signup' ? 'new-password' : 'current-password';
-      if (view === 'profile') fields.displayName.value = currentUser.displayName || '';
+      if (view === 'profile') fields.displayName.value = currentUser?.displayName || '';
 
       const submit = document.getElementById('account-submit');
       submit.textContent = action;
@@ -7272,13 +7312,16 @@
       document.getElementById('account-signout').hidden = !currentUser && !localUser;
       accountStatus.textContent = status || (campus ? '' : 'Connecting to Firebase…');
       updateAccountActions();
+      renderAuthUI();
     }
 
     function updateAccountActions() {
       for (const id of ['submit', 'google', 'alternate', 'forgot', 'resend', 'signout']) {
         const el = document.getElementById('account-' + id);
         if (!el) continue;
-        if (id === 'signout' && localUser && !currentUser) {
+        if (id === 'signout' && (localUser || currentUser)) {
+          el.disabled = accountBusy;
+        } else if (id === 'submit' && accountView === 'signin') {
           el.disabled = accountBusy;
         } else {
           el.disabled = accountBusy || (!campus && ['submit', 'google', 'resend', 'signout'].includes(id));
@@ -7292,7 +7335,8 @@
 
     function openAuthModal(view = 'signin', onSuccess = null) {
       afterSignIn = onSuccess;
-      setAccountView(currentUser ? getFirebaseUser() ? 'profile' : 'verify' : view);
+      const targetView = currentUser ? (getFirebaseUser() ? 'profile' : 'verify') : view;
+      setAccountView(targetView);
       openModal('modal-auth');
       const field = accountForm.querySelector('label:not([hidden]) input');
       (field || document.getElementById('account-submit')).focus();
@@ -7300,31 +7344,36 @@
     }
 
     function accountError(error) {
-      switch (error.code) {
+      switch (error?.code) {
         case 'auth/invalid-credential':
         case 'auth/user-not-found':
         case 'auth/wrong-password': return 'The email or password was incorrect.';
-        case 'auth/email-already-in-use': return 'Try signing in or request a password reset for this address.';
+        case 'auth/invalid-email': return 'Enter a valid email address or your Newton username without @.';
+        case 'auth/email-already-in-use': return 'This email is already registered. Try signing in or reset your password.';
         case 'auth/weak-password':
-        case 'auth/password-does-not-meet-requirements': return 'Choose a stronger password and try again.';
-        case 'auth/too-many-requests': return 'Too many attempts. Please try again later.';
-        case 'auth/popup-blocked': return 'Allow pop-ups for this site or sign in with email.';
-        case 'auth/popup-closed-by-user': return 'Google sign-in was canceled.';
+        case 'auth/password-does-not-meet-requirements': return 'Password does not meet security requirements (use at least 8-12 mixed characters).';
+        case 'auth/too-many-requests': return 'Too many attempts. Please wait a moment and try again.';
+        case 'auth/popup-blocked': return 'Browser blocked the Google popup. Allow pop-ups or sign in with email / Newton ID.';
+        case 'auth/popup-closed-by-user': return 'Google sign-in popup was closed before finishing.';
         case 'auth/operation-not-allowed':
-        case 'auth/unauthorized-domain': return 'This sign-in method is not yet authorized on this domain.';
-        default: return 'The account request could not be completed. Try again.';
+        case 'auth/unauthorized-domain': return `Sign-in unavailable on this domain (${error.code}). Try Newton Builder Pass below.`;
+        default: return `Could not complete sign-in${error?.code ? ' (' + error.code + ')' : ''}. Try again or use Newton Builder Pass below.`;
       }
     }
 
-    function finishSignIn(user) {
+    function finishSignIn(user, keepOpenForVerify = false) {
       applyAccount(user);
-      if (!getFirebaseUser()) {
-        setAccountView('verify');
+      if (keepOpenForVerify && !user?.emailVerified) {
+        setAccountView('verify', 'Account created! Check your inbox for the verification link.');
         return;
       }
       const next = afterSignIn;
+      afterSignIn = null;
       closeModal('modal-auth');
-      showToast('success', 'Signed in', 'Your Firebase account is connected.');
+      const name = user?.displayName || user?.email || 'Builder';
+      showToast('success', 'Signed in', user?.emailVerified
+        ? `Welcome, ${name}. Firebase account synced.`
+        : `Signed in as ${name}. Verify your email anytime to sync Android teams.`);
       next?.();
     }
 
@@ -7333,19 +7382,99 @@
       runAccountAction(accountView);
     }
 
+    function tryNewtonCredentialSignIn(identifier, pass) {
+      const clean = identifier.trim();
+      const lower = clean.toLowerCase();
+      if (['lalit_rawat', 'laltesh', 'lalit', 'nst-2024-adm01'].includes(lower)) {
+        if (pass !== 'gyalit188') {
+          accountStatus.textContent = 'Incorrect Newton admin password.';
+          return false;
+        }
+        quickNewtonSignIn('founder');
+        return true;
+      }
+      const matched = (typeof STUDENTS_DATA !== 'undefined' ? STUDENTS_DATA : []).find(st =>
+        st.username.toLowerCase() === lower || st.roll.toLowerCase() === lower || st.name.toLowerCase() === lower
+      );
+      localUser = matched
+        ? {
+            uid: `nst_${matched.username.toLowerCase()}`,
+            displayName: matched.name,
+            name: matched.name,
+            college: matched.college,
+            roll: matched.roll,
+            batch: matched.batch,
+            branch: matched.branch,
+            avatar: matched.avatar,
+            isLocalQuickPass: true
+          }
+        : {
+            uid: `nst_${lower.replace(/[^a-z0-9_-]/g, '') || Date.now()}`,
+            displayName: clean,
+            name: clean,
+            college: 'Newton School of Technology',
+            roll: clean.toUpperCase().startsWith('NST') ? clean.toUpperCase() : 'NST-2024-CS',
+            batch: '2024-2028',
+            branch: 'B.Tech CS & AI',
+            avatar: '🎓',
+            isLocalQuickPass: true
+          };
+      try { localStorage.setItem('nl_user_identity', JSON.stringify(localUser)); } catch {}
+      renderAuthUI();
+      renderTeamViews();
+      const next = afterSignIn;
+      afterSignIn = null;
+      closeModal('modal-auth');
+      showToast('success', 'Newton Sign-In Successful', `Welcome, ${localUser.displayName}.`);
+      next?.();
+      return true;
+    }
+
     async function runAccountAction(action) {
-      if (action === 'signout' && !currentUser && localUser) {
+      if (action === 'signout') {
         localUser = null;
         try { localStorage.removeItem('nl_user_identity'); } catch {}
+        if (campus && currentUser) {
+          accountBusy = true;
+          updateAccountActions();
+          try { await campus.signOut(); } catch {}
+          accountBusy = false;
+        }
+        applyAccount(null);
         renderAuthUI();
         renderTeamViews();
         closeModal('modal-auth');
-        showToast('info', 'Signed out', 'Builder session cleared.');
+        showToast('info', 'Signed out', 'You have been signed out.');
         return;
       }
-      if (!campus || accountBusy) return;
+
+      if (accountBusy) return;
       const { email, password, displayName } = accountForm.elements;
+      const identifier = email.value.trim();
       const name = displayName.value.trim();
+
+      if (action === 'signin' && identifier && !identifier.includes('@')) {
+        tryNewtonCredentialSignIn(identifier, password.value);
+        password.value = '';
+        return;
+      }
+
+      if (!campus) {
+        startCampusSession();
+        if (connectingCampus) {
+          accountBusy = true;
+          accountStatus.textContent = 'Connecting to Firebase…';
+          updateAccountActions();
+          try { await connectingCampus; } catch {}
+          accountBusy = false;
+          updateAccountActions();
+        }
+      }
+      if (!campus) {
+        accountStatus.textContent = 'Cloud Firebase connection unavailable. Use Newton Student ID or Quick Pass below.';
+        return;
+      }
+
       if (['profile', 'signup'].includes(action) && !name) {
         accountStatus.textContent = 'Enter a display name.';
         return;
@@ -7357,18 +7486,25 @@
       try {
         switch (action) {
           case 'signin':
-            finishSignIn((await campus.signIn(email.value.trim(), password.value)).user);
+            finishSignIn((await campus.signIn(identifier, password.value)).user, false);
             break;
-          case 'google':
-            finishSignIn((await campus.signInWithGoogle()).user);
+          case 'google': {
+            const cred = await campus.signInWithGoogle();
+            if (!cred) {
+              accountStatus.textContent = 'Redirecting to Google sign-in…';
+              return;
+            }
+            finishSignIn(cred.user, false);
             break;
-          case 'signup':
-            applyAccount(await campus.register(email.value.trim(), password.value, name));
-            setAccountView('verify', 'Verification email sent. Check your inbox.');
+          }
+          case 'signup': {
+            const user = await campus.register(identifier, password.value, name);
+            finishSignIn(user, true);
             break;
+          }
           case 'verify': {
             const user = await campus.refreshVerification();
-            if (user?.emailVerified) finishSignIn(user);
+            if (user?.emailVerified) finishSignIn(user, false);
             else accountStatus.textContent = 'Your email is still unverified. Open the link in your inbox first.';
             break;
           }
@@ -7377,7 +7513,7 @@
             accountStatus.textContent = 'Verification email sent.';
             break;
           case 'reset':
-            await campus.resetPassword(email.value.trim()).catch(error => {
+            await campus.resetPassword(identifier).catch(error => {
               if (error.code !== 'auth/user-not-found') throw error;
             });
             accountStatus.textContent = 'If that email is registered, a reset link will arrive shortly.';
@@ -7386,19 +7522,12 @@
             applyAccount(await campus.saveName(name));
             accountStatus.textContent = 'Display name saved.';
             break;
-          case 'signout':
-            localUser = null;
-            try { localStorage.removeItem('nl_user_identity'); } catch {}
-            await campus.signOut();
-            applyAccount(null);
-            closeModal('modal-auth');
-            break;
         }
       } catch (error) {
-        if (action === 'signup' && currentUser && !getFirebaseUser()) {
-          setAccountView('verify', 'Your account was created. Try resending the verification email.');
+        if (action === 'signup' && currentUser && !currentUser.emailVerified) {
+          finishSignIn(currentUser, true);
         } else {
-          if (action === 'profile' && !getFirebaseUser()) setAccountView('signin');
+          if (action === 'profile' && !currentUser) setAccountView('signin');
           accountStatus.textContent = accountError(error);
         }
       } finally {

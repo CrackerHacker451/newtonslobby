@@ -1,6 +1,6 @@
 import {
-  createUserWithEmailAndPassword, GoogleAuthProvider, onIdTokenChanged, sendEmailVerification,
-  sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, signOut, updateProfile
+  createUserWithEmailAndPassword, getRedirectResult, GoogleAuthProvider, onIdTokenChanged, sendEmailVerification,
+  sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, signInWithRedirect, signOut, updateProfile
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import {
   collection, doc, getFirestore, limit, onSnapshot, query,
@@ -15,10 +15,26 @@ export async function connectCampus(onUserChanged) {
   const events = collection(db, 'campusEvents');
   onIdTokenChanged(auth, onUserChanged);
   await auth.authStateReady();
+  const redirectResult = await getRedirectResult(auth).catch(() => null);
+  if (redirectResult?.user) {
+    onUserChanged(redirectResult.user);
+  }
 
   return {
     signIn: (email, password) => signInWithEmailAndPassword(auth, email, password),
-    signInWithGoogle: () => signInWithPopup(auth, new GoogleAuthProvider()),
+    async signInWithGoogle() {
+      const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: 'select_account' });
+      try {
+        return await signInWithPopup(auth, provider);
+      } catch (error) {
+        if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment'].includes(error?.code)) {
+          await signInWithRedirect(auth, provider);
+          return null;
+        }
+        throw error;
+      }
+    },
     async register(email, password, displayName) {
       const { user } = await createUserWithEmailAndPassword(auth, email, password);
       await updateProfile(user, { displayName });

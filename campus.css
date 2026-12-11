@@ -480,7 +480,7 @@ body.modal-open { overflow: hidden; }
 }
 
 #account-form label { display: grid; gap: .35rem; }
-#account-form [hidden], .account-actions [hidden], #nav-auth-container [hidden], #newton-quick-auth [hidden], #local-session-banner[hidden] { display: none; }
+#account-form [hidden], .account-actions [hidden], #nav-auth-container [hidden], #local-session-banner[hidden] { display: none; }
 .account-actions { display: flex; flex-wrap: wrap; gap: .25rem .9rem; margin-top: .8rem; }
 #account-status { margin-top: .65rem; }
 #section-speedlink .video-room-container { grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); }

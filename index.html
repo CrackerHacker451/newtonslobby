@@ -4019,15 +4019,6 @@
       </div>
       <p id="account-status" class="results-summary" role="status"></p>
       <a class="text-link" id="account-site-link" href="https://newtonslobby.com" hidden>Open the shared campus website</a>
-
-      <div id="newton-quick-auth" style="margin-top: 1.1rem; padding-top: 1rem; border-top: 1px solid var(--border-glass);">
-        <p style="font-size: 0.82rem; font-weight: 700; margin: 0 0 0.5rem;">Or 1-click Newton Builder Pass (instant browser access)</p>
-        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
-          <button type="button" class="dashboard-btn" onclick="quickNewtonSignIn('founder')">👑 Lalit Rawat</button>
-          <button type="button" class="dashboard-btn" onclick="quickNewtonSignIn('student')">🎓 Newton Builder</button>
-          <button type="button" class="dashboard-btn" onclick="openUserPassModal()" id="btn-view-my-pass" hidden>🪪 My Builder Pass</button>
-        </div>
-      </div>
     </div>
   </div>
 
@@ -7172,7 +7163,7 @@
           eventMessage = '';
           renderNewsSpotlight();
           filterNews();
-          accountStatus.textContent = 'Cloud account service unavailable. You can still use Newton Quick Pass below.';
+          accountStatus.textContent = 'Cloud account service unavailable. Sign in with your Newton Student ID above or try again.';
         })
         .finally(() => { connectingCampus = null; });
     }
@@ -7244,8 +7235,6 @@
         navSignout.hidden = !user;
         navSignout.style.display = user ? 'inline-flex' : 'none';
       }
-      const passBtn = document.getElementById('btn-view-my-pass');
-      if (passBtn) passBtn.hidden = !user;
       const banner = document.getElementById('local-session-banner');
       const bannerText = document.getElementById('local-session-text');
       if (banner && bannerText) {
@@ -7359,8 +7348,8 @@
         case 'auth/popup-blocked': return 'Browser blocked the Google popup. Allow pop-ups or sign in with email / Newton ID.';
         case 'auth/popup-closed-by-user': return 'Google sign-in popup was closed before finishing.';
         case 'auth/operation-not-allowed':
-        case 'auth/unauthorized-domain': return `Sign-in unavailable on this domain (${error.code}). Try Newton Builder Pass below.`;
-        default: return `Could not complete sign-in${error?.code ? ' (' + error.code + ')' : ''}. Try again or use Newton Builder Pass below.`;
+        case 'auth/unauthorized-domain': return `Sign-in unavailable on this domain (${error.code}). Sign in with your Newton Student ID above.`;
+        default: return `Could not complete sign-in${error?.code ? ' (' + error.code + ')' : ''}. Try again or sign in with your Newton Student ID.`;
       }
     }
 
@@ -7474,7 +7463,7 @@
         }
       }
       if (!campus) {
-        accountStatus.textContent = 'Cloud Firebase connection unavailable. Use Newton Student ID or Quick Pass below.';
+        accountStatus.textContent = 'Cloud Firebase connection unavailable. Sign in with your Newton Student ID above or check your connection.';
         return;
       }
 

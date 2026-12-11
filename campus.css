@@ -37,11 +37,13 @@
   --shadow-cyan: 0 12px 36px rgba(0, 0, 0, 0.65);
   --shadow-magenta: 0 12px 36px rgba(0, 0, 0, 0.65);
 
-  /* Frost crystal corner SVG texture */
-  --frost-corners: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='140' viewBox='0 0 320 140'%3E%3Cg stroke='%23e2eeff' stroke-opacity='0.22' stroke-width='0.75' fill='none'%3E%3Cpath d='M0 140 L26 112 M10 140 L18 118 M20 140 L38 124 M0 125 L20 116 M0 112 L12 104 M26 112 L34 98 M26 112 L46 110'/%3E%3Cpath d='M320 0 L286 30 M320 16 L296 32 M320 34 L298 44 M302 0 L282 20 M284 0 L276 16 M286 30 L264 34 M286 30 L276 52'/%3E%3Cpath d='M320 140 L292 114 M308 140 L296 122 M320 122 L300 114 M292 114 L276 116 M292 114 L286 98'/%3E%3C/g%3E%3Cg fill='%23ffffff' fill-opacity='0.28'%3E%3Ccircle cx='18' cy='128' r='0.9'/%3E%3Ccircle cx='34' cy='132' r='0.7'/%3E%3Ccircle cx='12' cy='116' r='0.8'/%3E%3Ccircle cx='298' cy='18' r='1'/%3E%3Ccircle cx='278' cy='10' r='0.7'/%3E%3Ccircle cx='308' cy='32' r='0.8'/%3E%3Ccircle cx='302' cy='128' r='0.9'/%3E%3Ccircle cx='280' cy='132' r='0.7'/%3E%3C/g%3E%3C/svg%3E");
+  /* Frost crystal corner SVGs (pinned strictly to outer corners) */
+  --frost-corner-bl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='110' viewBox='0 0 180 110'%3E%3Cg stroke='%23e2eeff' stroke-opacity='0.28' stroke-width='0.8' fill='none'%3E%3Cpath d='M0 110 L32 76 M8 110 L22 86 M22 110 L48 92 M0 96 L24 84 M0 80 L14 72 M32 76 L44 62 M32 76 L58 74 M48 92 L66 94 M14 110 L10 92'/%3E%3C/g%3E%3Cg fill='%23ffffff' fill-opacity='0.45'%3E%3Ccircle cx='18' cy='98' r='1'/%3E%3Ccircle cx='34' cy='102' r='0.8'/%3E%3Ccircle cx='12' cy='86' r='0.9'/%3E%3Ccircle cx='44' cy='84' r='0.7'/%3E%3Ccircle cx='28' cy='70' r='0.8'/%3E%3C/g%3E%3C/svg%3E");
+  --frost-corner-tr: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='110' viewBox='0 0 180 110'%3E%3Cg stroke='%23e2eeff' stroke-opacity='0.3' stroke-width='0.8' fill='none'%3E%3Cpath d='M180 0 L142 36 M180 16 L152 38 M180 34 L156 48 M160 0 L138 22 M142 0 L132 16 M142 36 L120 40 M142 36 L132 58 M164 16 L158 28'/%3E%3C/g%3E%3Cg fill='%23ffffff' fill-opacity='0.45'%3E%3Ccircle cx='162' cy='18' r='1'/%3E%3Ccircle cx='144' cy='10' r='0.8'/%3E%3Ccircle cx='168' cy='32' r='0.9'/%3E%3Ccircle cx='134' cy='28' r='0.7'/%3E%3C/g%3E%3C/svg%3E");
+  --frost-corner-br: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='110' viewBox='0 0 180 110'%3E%3Cg stroke='%23e2eeff' stroke-opacity='0.26' stroke-width='0.8' fill='none'%3E%3Cpath d='M180 110 L146 78 M168 110 L152 88 M152 110 L134 94 M180 92 L156 80 M146 78 L128 82 M146 78 L138 60'/%3E%3C/g%3E%3Cg fill='%23ffffff' fill-opacity='0.4'%3E%3Ccircle cx='164' cy='98' r='1'/%3E%3Ccircle cx='146' cy='102' r='0.7'/%3E%3Ccircle cx='158' cy='82' r='0.8'/%3E%3C/g%3E%3C/svg%3E");
 
   /* Organic snowdrift bank along top edge */
-  --snow-cap-svg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 30' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='snow' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ffffff'/%3E%3Cstop offset='65%25' stop-color='%23e2eeff'/%3E%3Cstop offset='100%25' stop-color='%23bfd8fa'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0,26 Q22,12 52,16 T110,14 Q142,8 175,15 T240,13 Q276,7 312,14 T384,12 Q420,6 456,14 T528,13 Q564,8 600,15 T672,12 Q710,7 748,14 Q776,12 800,26 L800,30 L0,30 Z' fill='url(%23snow)'/%3E%3C/svg%3E");
+  --snow-cap-svg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 36' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='snow' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ffffff'/%3E%3Cstop offset='58%25' stop-color='%23e4efff'/%3E%3Cstop offset='100%25' stop-color='%23b6d0f8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0,33 Q18,14 44,18 T98,14 Q134,5 170,15 T234,11 Q272,3 310,13 T386,10 Q424,3 462,13 T538,11 Q576,4 614,14 T688,10 Q726,4 762,15 Q784,14 800,33 L800,36 L0,36 Z' fill='url(%23snow)'/%3E%3C/svg%3E");
 }
 
 html, body {
@@ -236,11 +238,14 @@ main { flex: 1; }
   border-radius: 20px;
   background-color: var(--bg-card);
   background-image:
-    var(--frost-corners),
+    var(--frost-corner-bl),
+    var(--frost-corner-tr),
+    var(--frost-corner-br),
     radial-gradient(ellipse at 0% 100%, rgba(219, 234, 254, 0.09), transparent 52%),
     radial-gradient(ellipse at 100% 0%, rgba(219, 234, 254, 0.11), transparent 52%);
   background-repeat: no-repeat;
-  background-size: 100% 100%;
+  background-position: left bottom, right top, right bottom, left bottom, right top;
+  background-size: 165px 100px, 165px 100px, 155px 95px, 100% 100%, 100% 100%;
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08);
@@ -254,15 +259,15 @@ main { flex: 1; }
 .modal-box::before {
   content: "";
   position: absolute;
-  left: 14px;
-  right: 14px;
-  top: -13px;
-  height: 15px;
+  left: 16px;
+  right: 16px;
+  top: -16px;
+  height: 18px;
   background-image: var(--snow-cap-svg);
   background-size: 100% 100%;
   background-repeat: no-repeat;
   pointer-events: none;
-  filter: drop-shadow(0 3px 6px rgba(191, 219, 254, 0.25));
+  filter: drop-shadow(0 4px 8px rgba(191, 219, 254, 0.28));
   z-index: 2;
 }
 
@@ -587,11 +592,14 @@ select.campus-input { width: auto; max-width: 100%; }
   border-radius: 22px;
   background-color: rgba(14, 18, 26, 0.94);
   background-image:
-    var(--frost-corners),
+    var(--frost-corner-bl),
+    var(--frost-corner-tr),
+    var(--frost-corner-br),
     radial-gradient(ellipse at 0% 100%, rgba(219, 234, 254, 0.13), transparent 48%),
     radial-gradient(ellipse at 100% 0%, rgba(219, 234, 254, 0.16), transparent 48%);
   background-repeat: no-repeat;
-  background-size: 100% 100%;
+  background-position: left bottom, right top, right bottom, left bottom, right top;
+  background-size: 165px 100px, 165px 100px, 155px 95px, 100% 100%, 100% 100%;
   padding: .95rem 1.1rem .8rem;
   box-shadow: 0 14px 36px rgba(0, 0, 0, 0.75);
 }
@@ -762,6 +770,9 @@ body.modal-open { overflow: hidden; }
 :where(a, button, input, select, textarea):focus-visible {
   outline: 2px solid #93c5fd !important;
   outline-offset: 2px;
+}
+.tab-section :where(h1, h2)[tabindex="-1"]:focus:not(:focus-visible) {
+  outline: none !important;
 }
 .nav-tabs a:focus-visible { outline-offset: -3px; }
 .copilot-prompt-box .term-input-field:focus-visible { outline: none !important; }

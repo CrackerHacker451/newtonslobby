@@ -3619,8 +3619,19 @@
               </button>
             </div>
             <div class="copilot-prompt-right">
-              <button type="button" class="prompt-icon-btn" onclick="switchTab('safety')" title="Trust &amp; Safety">🛡️</button>
-              <button type="button" class="prompt-icon-btn" onclick="switchTab('speedlink')" title="SpeedLink Voice &amp; Video">🎙️</button>
+              <button type="button" class="prompt-icon-btn" onclick="switchTab('safety')" title="Trust &amp; Safety" aria-label="Trust and safety">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 3l7 3v5c0 4.8-3 8.8-7 10-4-1.2-7-5.2-7-10V6l7-3z"/>
+                  <path d="M12 8.5v4.2"/>
+                  <circle cx="12" cy="15.7" r="0.6" fill="currentColor"/>
+                </svg>
+              </button>
+              <button type="button" class="prompt-icon-btn" onclick="switchTab('speedlink')" title="SpeedLink Voice &amp; Video" aria-label="Voice and video">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="9" y="3" width="6" height="11" rx="3"/>
+                  <path d="M5 10a7 7 0 0 0 14 0M12 17v4M9 21h6"/>
+                </svg>
+              </button>
               <button type="button" class="prompt-orb-btn" onclick="submitHeroCommand()" aria-label="Send prompt">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
                   <path d="M5 10v4M9 6v12M13 8v8M17 10v4"/>
@@ -3703,8 +3714,19 @@
                     </button>
                   </div>
                   <div class="copilot-prompt-right">
-                    <button type="button" class="prompt-icon-btn" onclick="switchTab('safety')" title="0G Private Trust Shield">🛡️</button>
-                    <button type="button" class="prompt-icon-btn" onclick="exportUniAiChatAsPdf()" title="Export session PDF">🎙️</button>
+                    <button type="button" class="prompt-icon-btn" onclick="switchTab('safety')" title="0G Private Trust Shield" aria-label="0G Private Trust Shield">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 3l7 3v5c0 4.8-3 8.8-7 10-4-1.2-7-5.2-7-10V6l7-3z"/>
+                        <path d="M12 8.5v4.2"/>
+                        <circle cx="12" cy="15.7" r="0.6" fill="currentColor"/>
+                      </svg>
+                    </button>
+                    <button type="button" class="prompt-icon-btn" onclick="exportUniAiChatAsPdf()" title="Export session PDF" aria-label="Export session PDF">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="9" y="3" width="6" height="11" rx="3"/>
+                        <path d="M5 10a7 7 0 0 0 14 0M12 17v4M9 21h6"/>
+                      </svg>
+                    </button>
                     <button type="button" class="prompt-orb-btn" onclick="submitTermInput()" aria-label="Send">
                       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
                         <path d="M5 10v4M9 6v12M13 8v8M17 10v4"/>

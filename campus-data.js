@@ -4,8 +4,8 @@ import {
   signInWithPopup, signInWithRedirect, signOut, updateProfile
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import {
-  collection, doc, getFirestore, limit, onSnapshot, query,
-  runTransaction, serverTimestamp, setDoc, where
+  addDoc, collection, deleteDoc, doc, getFirestore, limit, onSnapshot, query,
+  runTransaction, serverTimestamp, setDoc, updateDoc, where
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 import { firebaseServices } from './firebase-services.js';
 
@@ -124,6 +124,131 @@ export async function connectCampus(onUserChanged) {
         transaction.update(target, { members: [...project.members, uid] });
         return 'joined';
       });
+    },
+    isSignedIn: () => Boolean(auth.currentUser),
+    speedlink: {
+      watchQueue(onPeers, onError) {
+        const qRef = collection(db, 'calls', 'speedlink_lobby', 'peers');
+        return onSnapshot(qRef, snapshot => {
+          onPeers(snapshot.docs.map(d => ({ ...d.data(), peerId: d.id })));
+        }, onError);
+      },
+      upsertQueuePeer(peerId, data) {
+        return setDoc(doc(db, 'calls', 'speedlink_lobby', 'peers', peerId), {
+          ...data,
+          peerId,
+          lastSeen: Date.now()
+        }, { merge: true });
+      },
+      removeQueuePeer(peerId) {
+        if (!peerId) return Promise.resolve();
+        return deleteDoc(doc(db, 'calls', 'speedlink_lobby', 'peers', peerId)).catch(() => {});
+      },
+      tryMatch(myPeer, targetPeerId) {
+        const myRef = doc(db, 'calls', 'speedlink_lobby', 'peers', myPeer.peerId);
+        const targetRef = doc(db, 'calls', 'speedlink_lobby', 'peers', targetPeerId);
+        return runTransaction(db, async transaction => {
+          const [mySnap, targetSnap] = await Promise.all([transaction.get(myRef), transaction.get(targetRef)]);
+          if (!mySnap.exists() || !targetSnap.exists()) return null;
+          const mine = mySnap.data();
+          const target = targetSnap.data();
+          const now = Date.now();
+          if (mine.status !== 'waiting' || target.status !== 'waiting') return null;
+          if (typeof target.lastSeen !== 'number' || now - target.lastSeen > 35000) return null;
+          const callRef = doc(collection(db, 'calls'));
+          transaction.set(callRef, {
+            callId: callRef.id,
+            callerId: myPeer.peerId,
+            calleeId: targetPeerId,
+            callerName: myPeer.name,
+            calleeName: target.name || 'Campus Peer',
+            callerVideo: Boolean(myPeer.videoOn),
+            calleeVideo: Boolean(target.videoOn),
+            status: 'active',
+            createdAt: serverTimestamp()
+          });
+          transaction.update(myRef, {
+            status: 'matched',
+            role: 'caller',
+            callId: callRef.id,
+            partnerId: targetPeerId,
+            partnerName: target.name || 'Campus Peer',
+            partnerCollege: target.college || 'Verified Builder',
+            partnerAvatar: target.avatar || '🎓',
+            lastSeen: now
+          });
+          transaction.update(targetRef, {
+            status: 'matched',
+            role: 'callee',
+            callId: callRef.id,
+            partnerId: myPeer.peerId,
+            partnerName: myPeer.name,
+            partnerCollege: myPeer.college || 'Verified Builder',
+            partnerAvatar: myPeer.avatar || '🎓',
+            lastSeen: now
+          });
+          return {
+            callId: callRef.id,
+            role: 'caller',
+            partner: {
+              peerId: targetPeerId,
+              name: target.name || 'Campus Peer',
+              college: target.college || 'Verified Builder',
+              avatar: target.avatar || '🎓'
+            }
+          };
+        });
+      },
+      watchCall(callId, onCall, onError) {
+        return onSnapshot(doc(db, 'calls', callId), snapshot => {
+          onCall(snapshot.exists() ? { ...snapshot.data(), id: snapshot.id } : null);
+        }, onError);
+      },
+      updateCall(callId, patch) {
+        return updateDoc(doc(db, 'calls', callId), patch).catch(() => {});
+      },
+      endCall(callId) {
+        if (!callId) return Promise.resolve();
+        return updateDoc(doc(db, 'calls', callId), { status: 'ended', endedAt: Date.now() }).catch(() => {});
+      },
+      addCandidate(callId, subcol, candidate) {
+        return addDoc(collection(db, 'calls', callId, subcol), candidate).catch(() => {});
+      },
+      watchCandidates(callId, subcol, onAdded) {
+        return onSnapshot(collection(db, 'calls', callId, subcol), snapshot => {
+          snapshot.docChanges().forEach(change => {
+            if (change.type === 'added') onAdded(change.doc.id, change.doc.data());
+          });
+        });
+      },
+      sendChat(callId, payload) {
+        return addDoc(collection(db, 'calls', callId, 'messages'), {
+          ...payload,
+          clientTs: Date.now(),
+          createdAt: serverTimestamp()
+        });
+      },
+      watchChats(callId, onMessages) {
+        return onSnapshot(query(collection(db, 'calls', callId, 'messages'), limit(100)), snapshot => {
+          const msgs = snapshot.docs
+            .map(d => ({ ...d.data(), id: d.id }))
+            .sort((a, b) => (a.clientTs || 0) - (b.clientTs || 0));
+          onMessages(msgs);
+        });
+      },
+      sendReaction(callId, payload) {
+        return addDoc(collection(db, 'calls', callId, 'reactions'), {
+          ...payload,
+          clientTs: Date.now()
+        }).catch(() => {});
+      },
+      watchReactions(callId, onAdded) {
+        return onSnapshot(collection(db, 'calls', callId, 'reactions'), snapshot => {
+          snapshot.docChanges().forEach(change => {
+            if (change.type === 'added') onAdded(change.doc.id, change.doc.data());
+          });
+        });
+      }
     }
   };
 }

@@ -3819,7 +3819,7 @@
       <section id="section-speedlink" class="tab-section">
         <div class="page-heading">
           <h2>SpeedLink</h2>
-          <p>Preview your camera or screen and try a conversation with a campus peer. Media stays on this device.</p>
+          <p>Live peer-to-peer WebRTC video, screen share, and real-time chat with online campus builders.</p>
         </div>
 
         <div class="intent-filters-bar">
@@ -3845,13 +3845,15 @@
 
           <!-- Remote Partner Tile -->
           <div class="video-tile" id="remote-video-tile">
-            <div class="video-tile-fallback" style="z-index: 2; position:relative;">
-              <div class="avatar-circle" style="background: linear-gradient(135deg, var(--c-magenta), var(--c-gold));" id="remote-avatar">💻</div>
-              <div style="font-size: 0.95rem; font-weight: 700; color: #fff;" id="remote-partner-name">Dev Sharma</div>
-              <div style="font-size: 0.8rem; color: var(--c-cyan);" id="remote-partner-college">IIIT Bangalore • Full-Stack Dev</div>
+            <video id="remote-video" autoplay playsinline style="display:none;"></video>
+            <div class="video-tile-fallback" id="remote-fallback" style="z-index: 2; position:relative;">
+              <div class="avatar-circle" style="background: rgba(147, 197, 253, 0.14); border: 1px solid rgba(147, 197, 253, 0.3);" id="remote-avatar">👤</div>
+              <div style="font-size: 0.98rem; font-weight: 700; color: #fff;" id="remote-partner-name">No user online</div>
+              <div style="font-size: 0.8rem; color: var(--c-cyan);" id="remote-partner-college">No active user is online right now</div>
+              <button type="button" id="btn-speed-signin" class="dashboard-btn dashboard-btn-primary" style="margin-top:0.25rem;" onclick="openAuthModal('signin', () => enterSpeedLinkRoom())" hidden>Sign in to go live</button>
             </div>
-            <div class="video-overlay-info" style="z-index: 3;">
-              <span>Campus peer</span>
+            <div class="video-overlay-info" id="remote-status-badge" style="z-index: 3;">
+              <span>No user online</span>
             </div>
           </div>
         </div>
@@ -3860,11 +3862,11 @@
         <div class="video-controls-bar">
           <button type="button" class="vid-ctrl-btn" id="btn-mute-mic" onclick="toggleMic()" aria-label="Mute microphone" aria-pressed="false" disabled>🎤</button>
           <button type="button" class="vid-ctrl-btn" id="btn-toggle-cam" onclick="toggleCam()" aria-label="Pause camera" aria-pressed="false" disabled>📹</button>
-          <button type="button" class="vid-ctrl-btn" id="btn-screen-share" onclick="toggleScreenShare()" aria-pressed="false" style="width: auto; padding: 0 1rem; border-radius: var(--radius-full); font-size: 0.85rem; gap: 0.35rem;">Preview screen</button>
-          <button type="button" class="vid-ctrl-btn vid-ctrl-next" onclick="nextSpeedMatch()">
-            <span>Next match</span>
+          <button type="button" class="vid-ctrl-btn" id="btn-screen-share" onclick="toggleScreenShare()" aria-pressed="false" style="width: auto; padding: 0 1rem; border-radius: var(--radius-full); font-size: 0.85rem; gap: 0.35rem;">Share screen</button>
+          <button type="button" class="vid-ctrl-btn vid-ctrl-next" id="btn-find-match" onclick="nextSpeedMatch()">
+            <span>Find live peer</span>
           </button>
-          <button type="button" class="vid-ctrl-btn vid-ctrl-end" id="btn-stop-preview" onclick="endSpeedCall()" aria-label="Stop camera and screen preview" disabled>■</button>
+          <button type="button" class="vid-ctrl-btn vid-ctrl-end" id="btn-stop-preview" onclick="endSpeedCall()" aria-label="End call and stop camera" disabled>■</button>
         </div>
 
         <div class="reactions-bar">
@@ -3876,23 +3878,24 @@
         </div>
 
         <div class="speedlink-chat-card" style="margin-top: 1.5rem;">
-          <div class="chat-heading">
-            <span>Demo chat</span>
+          <div class="chat-heading" style="display:flex; align-items:center; justify-content:space-between; gap:0.75rem;">
+            <span>Live peer chat</span>
+            <span id="speed-chat-status" style="font-size:0.74rem; color:var(--c-text-muted); font-weight:600;">No user online</span>
           </div>
           <div class="quick-chat-row">
             <button type="button" class="quick-chip" onclick="sendQuickChat('Let\'s collab on GitHub! 🚀')">Let's collab on GitHub!</button>
             <button type="button" class="quick-chip" onclick="sendQuickChat('What\'s your tech stack? 💻')">What's your tech stack?</button>
-            <button type="button" class="quick-chip" onclick="sendQuickChat('Want to squad up for SIH? 🏆')">Squad up for SIH?</button>
-            <button type="button" class="quick-chip" onclick="sendQuickChat('Review my smart contract PR 🛡️')">Review my PR</button>
+            <button type="button" class="quick-chip" onclick="sendQuickChat('Want to squad up for a hackathon? 🏆')">Squad up?</button>
+            <button type="button" class="quick-chip" onclick="sendQuickChat('Share your project idea 💡')">Share project idea</button>
           </div>
           <div class="chat-messages-box" id="speed-chat-box">
             <div class="chat-bubble peer">
-              <strong>Dev:</strong> Hey! Are you looking for squad teammates for Smart India Hackathon?
+              No user online. Click <strong>Find live peer</strong> to match when an active builder joins.
             </div>
           </div>
           <div class="chat-input-row">
-            <input type="text" id="speed-chat-input" class="chat-input-field" aria-label="Message the demo peer" placeholder="Type a message…" onkeydown="if(event.key==='Enter') sendSpeedChat()">
-            <button type="button" class="chat-send-btn" onclick="sendSpeedChat()">Send</button>
+            <input type="text" id="speed-chat-input" class="chat-input-field" aria-label="Message connected peer" placeholder="No user online — connect to chat…" onkeydown="if(event.key==='Enter') sendSpeedChat()" disabled>
+            <button type="button" id="btn-speed-send" class="chat-send-btn" onclick="sendSpeedChat()" disabled>Send</button>
           </div>
         </div>
       </section>
@@ -4471,8 +4474,9 @@
       const target = document.getElementById('section-' + tabId);
       if (!target?.classList.contains('tab-section')) return false;
 
-      if (activeTab === 'speedlink' && tabId !== activeTab) endSpeedCall(false);
+      if (activeTab === 'speedlink' && tabId !== activeTab) leaveSpeedLinkRoom();
       activeTab = tabId;
+      if (tabId === 'speedlink') enterSpeedLinkRoom();
       toggleCornerMenu(false);
 
       document.querySelectorAll('.tab-section').forEach(section => {
@@ -5316,18 +5320,217 @@
     let captureGeneration = 0;
     let pendingCapture = false;
 
+    const SPEED_RTC_CONFIG = {
+      iceServers: [
+        { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun2.l.google.com:19302'] },
+        { urls: 'stun:stun.cloudflare.com:3478' }
+      ],
+      iceCandidatePoolSize: 4
+    };
+
+    let currentMatchFilter = 'all';
+    let speedState = 'idle'; // 'idle' | 'searching' | 'connecting' | 'connected'
+    let onlineOthersCount = 0;
+    let speedSignalingUnavailable = false;
+    let speedAuthRequired = false;
+    let matchingInFlight = false;
+    let activeCallId = null;
+    let activeCallRole = null;
+    let activePartner = null;
+    let remoteMediaStream = null;
+    let remoteVideoHasFrames = false;
+    let partnerVideoReported = null;
+    let peerConnection = null;
+    let audioSender = null;
+    let videoSender = null;
+    let pendingRemoteCandidates = [];
+    let seenCandidateIds = new Set();
+    let seenReactionIds = new Set();
+    let lastRenderedChatCount = -1;
+    let unsubSpeedQueue = null;
+    let unsubSpeedCall = null;
+    let unsubSpeedCandidates = null;
+    let unsubSpeedChats = null;
+    let unsubSpeedReactions = null;
+    let speedHeartbeatTimer = null;
+
+    function getSpeedPeerProfile() {
+      let tabKey = '';
+      try {
+        tabKey = sessionStorage.getItem('nl_speedlink_tab_id') || '';
+        if (!tabKey) {
+          tabKey = Math.random().toString(36).slice(2, 10);
+          sessionStorage.setItem('nl_speedlink_tab_id', tabKey);
+        }
+      } catch {
+        tabKey = Math.random().toString(36).slice(2, 10);
+      }
+      const user = getActiveUser();
+      const baseUid = (user?.uid || 'guest').replace(/[^a-zA-Z0-9_-]/g, '');
+      const peerId = `${baseUid}_${tabKey}`;
+      const name = user?.displayName || user?.name || user?.email?.split('@')[0] || `Builder ${tabKey.slice(0, 4).toUpperCase()}`;
+      const college = user?.college || user?.branch || 'Campus Builder';
+      const avatar = user?.avatar || '🎓';
+      return { peerId, name, college, avatar };
+    }
+
+    function getActiveVideoTrack() {
+      return screenStream?.getVideoTracks().find(t => t.readyState === 'live')
+        || localStream?.getVideoTracks().find(t => t.readyState === 'live')
+        || null;
+    }
+
+    function getActiveAudioTrack() {
+      return localStream?.getAudioTracks().find(t => t.readyState === 'live') || null;
+    }
+
+    function isLocalVideoEnabled() {
+      const vt = getActiveVideoTrack();
+      return Boolean(vt && vt.enabled && vt.readyState === 'live');
+    }
+
+    async function syncWebRTCTracks() {
+      const vt = getActiveVideoTrack();
+      const at = getActiveAudioTrack();
+      if (peerConnection) {
+        try {
+          if (videoSender) await videoSender.replaceTrack(vt && vt.enabled ? vt : null);
+          if (audioSender) await audioSender.replaceTrack(at && at.enabled ? at : null);
+        } catch {}
+      }
+      if (activeCallId && activeCallRole && campus?.speedlink) {
+        const field = activeCallRole === 'caller' ? 'callerVideo' : 'calleeVideo';
+        campus.speedlink.updateCall(activeCallId, { [field]: isLocalVideoEnabled() });
+      }
+    }
+
+    function renderRemotePeerState() {
+      const remoteVideo = document.getElementById('remote-video');
+      const fallback = document.getElementById('remote-fallback');
+      const avatarEl = document.getElementById('remote-avatar');
+      const nameEl = document.getElementById('remote-partner-name');
+      const colEl = document.getElementById('remote-partner-college');
+      const badgeEl = document.getElementById('remote-status-badge');
+      const findBtn = document.getElementById('btn-find-match');
+      const chatStatus = document.getElementById('speed-chat-status');
+      const chatInput = document.getElementById('speed-chat-input');
+      const chatSend = document.getElementById('btn-speed-send');
+      const chatBox = document.getElementById('speed-chat-box');
+      const signInBtn = document.getElementById('btn-speed-signin');
+
+      const inCall = speedState === 'connected' || speedState === 'connecting';
+      if (remoteVideo && remoteVideo.videoWidth > 0) remoteVideoHasFrames = true;
+      const showLiveVideo = speedState === 'connected' && partnerVideoReported !== false && (remoteVideoHasFrames || partnerVideoReported === true);
+
+      if (remoteVideo) {
+        remoteVideo.style.display = showLiveVideo ? 'block' : 'none';
+        if (!inCall && remoteVideo.srcObject) remoteVideo.srcObject = null;
+      }
+      if (fallback) {
+        fallback.style.display = showLiveVideo ? 'none' : 'flex';
+      }
+      if (signInBtn) {
+        signInBtn.hidden = !speedAuthRequired || inCall;
+      }
+
+      if (inCall && activePartner) {
+        if (avatarEl) avatarEl.textContent = activePartner.avatar || '🎓';
+        if (nameEl) nameEl.textContent = activePartner.name || 'Campus Peer';
+        if (colEl) {
+          colEl.textContent = speedState === 'connecting'
+            ? `${activePartner.college || 'Campus Builder'} • Connecting video…`
+            : `${activePartner.college || 'Campus Builder'} • Connected (Camera off)`;
+        }
+        if (badgeEl) {
+          badgeEl.innerHTML = speedState === 'connecting'
+            ? `<span>Connecting • ${esc(activePartner.name || 'Peer')}</span>`
+            : `<span style="color:var(--c-lime);">● Live • ${esc(activePartner.name || 'Peer')}</span>`;
+        }
+      } else {
+        if (avatarEl) avatarEl.textContent = onlineOthersCount > 0 ? '🌐' : '👤';
+        if (nameEl) {
+          if (speedAuthRequired || speedSignalingUnavailable || onlineOthersCount === 0) {
+            nameEl.textContent = 'No user online';
+          } else if (speedState === 'searching') {
+            nameEl.textContent = 'Matching with online peer…';
+          } else {
+            nameEl.textContent = `${onlineOthersCount} ${onlineOthersCount === 1 ? 'user' : 'users'} online`;
+          }
+        }
+        if (colEl) {
+          if (speedAuthRequired) {
+            colEl.textContent = 'No user online • Sign in with Google or email to connect live';
+          } else if (speedSignalingUnavailable) {
+            colEl.textContent = 'Live matchmaking unavailable — no active peers';
+          } else if (onlineOthersCount === 0) {
+            colEl.textContent = speedState === 'searching'
+              ? 'No active user online right now — waiting for a peer to join'
+              : 'No active user online right now';
+          } else if (speedState === 'searching') {
+            colEl.textContent = 'Connecting you with an available peer…';
+          } else {
+            colEl.textContent = 'Not connected — click Find live peer to connect';
+          }
+        }
+        if (badgeEl) {
+          if (speedAuthRequired || onlineOthersCount === 0 || speedSignalingUnavailable) {
+            badgeEl.innerHTML = '<span>No user online</span>';
+          } else {
+            badgeEl.innerHTML = `<span>${onlineOthersCount} online • Not connected</span>`;
+          }
+        }
+      }
+
+      if (findBtn) {
+        const labelSpan = findBtn.querySelector('span');
+        const label = inCall ? 'Next match' : speedState === 'searching' ? (onlineOthersCount === 0 ? 'Waiting…' : 'Matching…') : 'Find live peer';
+        if (labelSpan) labelSpan.textContent = label;
+        else findBtn.textContent = label;
+      }
+
+      const canChat = Boolean(activeCallId && inCall);
+      if (chatStatus) {
+        chatStatus.textContent = canChat
+          ? `Connected to ${activePartner?.name || 'Peer'}`
+          : (onlineOthersCount === 0 ? 'No user online' : 'Not connected');
+        chatStatus.style.color = canChat ? 'var(--c-lime)' : 'var(--c-text-muted)';
+      }
+      if (chatInput) {
+        chatInput.disabled = !canChat;
+        chatInput.placeholder = canChat
+          ? `Message ${activePartner?.name || 'peer'}…`
+          : (onlineOthersCount === 0 ? 'No user online — connect to chat…' : 'Click Find live peer to chat…');
+      }
+      if (chatSend) chatSend.disabled = !canChat;
+      document.querySelectorAll('#section-speedlink .quick-chip, #section-speedlink .reaction-btn').forEach(btn => {
+        btn.disabled = !canChat;
+      });
+      if (!canChat && chatBox && lastRenderedChatCount !== -2) {
+        lastRenderedChatCount = -2;
+        chatBox.replaceChildren();
+        appendSpeedMessage('peer', 'System', onlineOthersCount === 0
+          ? 'No user online. Stay in SpeedLink or click Find live peer to auto-connect when another user joins.'
+          : `${onlineOthersCount} active ${onlineOthersCount === 1 ? 'user is' : 'users are'} online. Click Find live peer to connect.`);
+      }
+    }
+
     function renderSpeedControls() {
       const preview = document.getElementById('local-video');
       const stream = screenStream || localStream;
-      if (preview.srcObject !== stream) preview.srcObject = stream;
-      document.getElementById('local-fallback').style.display = stream ? 'none' : 'flex';
-      document.getElementById('btn-enable-camera').disabled = pendingCapture;
-      document.getElementById('btn-stop-preview').disabled = !stream && !pendingCapture;
+      if (preview && preview.srcObject !== stream) preview.srcObject = stream;
+      const localFallback = document.getElementById('local-fallback');
+      if (localFallback) localFallback.style.display = stream ? 'none' : 'flex';
+      const camEnableBtn = document.getElementById('btn-enable-camera');
+      if (camEnableBtn) camEnableBtn.disabled = pendingCapture;
+      const stopBtn = document.getElementById('btn-stop-preview');
+      if (stopBtn) stopBtn.disabled = !stream && !pendingCapture && speedState === 'idle';
 
       const share = document.getElementById('btn-screen-share');
-      share.disabled = pendingCapture;
-      share.textContent = screenStream ? 'Stop screen preview' : 'Preview screen';
-      share.setAttribute('aria-pressed', String(Boolean(screenStream)));
+      if (share) {
+        share.disabled = pendingCapture;
+        share.textContent = screenStream ? 'Stop sharing' : 'Share screen';
+        share.setAttribute('aria-pressed', String(Boolean(screenStream)));
+      }
 
       const mic = document.getElementById('btn-mute-mic');
       const camera = document.getElementById('btn-toggle-cam');
@@ -5335,21 +5538,26 @@
       const videoTrack = localStream?.getVideoTracks()[0];
       const micMuted = audioTrack?.enabled === false;
       const camMuted = videoTrack?.enabled === false;
-      mic.disabled = audioTrack?.readyState !== 'live';
-      camera.disabled = videoTrack?.readyState !== 'live';
-      mic.textContent = micMuted ? '🔇' : '🎤';
-      camera.textContent = camMuted ? '🚫' : '📹';
-      mic.setAttribute('aria-pressed', String(micMuted));
-      camera.setAttribute('aria-pressed', String(camMuted));
+      if (mic) {
+        mic.disabled = audioTrack?.readyState !== 'live';
+        mic.textContent = micMuted ? '🔇' : '🎤';
+        mic.setAttribute('aria-pressed', String(micMuted));
+      }
+      if (camera) {
+        camera.disabled = videoTrack?.readyState !== 'live';
+        camera.textContent = camMuted ? '🚫' : '📹';
+        camera.setAttribute('aria-pressed', String(camMuted));
+      }
+      renderRemotePeerState();
     }
 
-    async function requestPreview(kind) {
-      if (pendingCapture) return;
+    async function requestPreview(kind, { silent = false } = {}) {
+      if (pendingCapture) return false;
       const media = navigator.mediaDevices;
       const screen = kind === 'screen';
       if (screen ? !media?.getDisplayMedia : !media?.getUserMedia) {
-        showToast('info', 'Preview unavailable', `This browser cannot open a ${kind} preview here.`);
-        return;
+        if (!silent) showToast('info', 'Media unavailable', `This browser cannot open ${kind} capture here.`);
+        return false;
       }
 
       const generation = ++captureGeneration;
@@ -5359,27 +5567,34 @@
         const stream = screen
           ? await media.getDisplayMedia({ video: true })
           : await media.getUserMedia({
-            video: { width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } },
-            audio: true
+            video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } },
+            audio: { echoCancellation: true, noiseSuppression: true }
           });
         if (generation !== captureGeneration) {
           stream.getTracks().forEach(track => track.stop());
-          return;
+          return false;
         }
         if (screen) screenStream = stream;
         else localStream = stream;
-        stream.getVideoTracks()[0].addEventListener('ended', () => {
-          if (screen && screenStream === stream) stopScreenShare();
-          if (!screen && localStream === stream) {
-            stream.getTracks().forEach(track => track.stop());
-            localStream = null;
-            renderSpeedControls();
-          }
-        });
-      } catch {
-        if (generation === captureGeneration) {
-          showToast('info', 'Preview could not start', `Check your browser’s ${kind} permissions and try again.`);
+        const vTrack = stream.getVideoTracks()[0];
+        if (vTrack) {
+          vTrack.addEventListener('ended', () => {
+            if (screen && screenStream === stream) stopScreenShare();
+            if (!screen && localStream === stream) {
+              stream.getTracks().forEach(track => track.stop());
+              localStream = null;
+              renderSpeedControls();
+              syncWebRTCTracks();
+            }
+          });
         }
+        await syncWebRTCTracks();
+        return true;
+      } catch {
+        if (generation === captureGeneration && !silent) {
+          showToast('info', 'Camera/Mic unavailable', `Check browser ${kind} permissions — you can still match in receive/chat mode.`);
+        }
+        return false;
       } finally {
         if (generation === captureGeneration) {
           pendingCapture = false;
@@ -5389,7 +5604,8 @@
     }
 
     function startWebcam() {
-      if (!localStream) requestPreview('camera');
+      if (!localStream) return requestPreview('camera');
+      return Promise.resolve(true);
     }
 
     function toggleMic() {
@@ -5397,6 +5613,7 @@
       if (!track) return;
       track.enabled = !track.enabled;
       renderSpeedControls();
+      syncWebRTCTracks();
     }
 
     function toggleCam() {
@@ -5404,6 +5621,7 @@
       if (!track) return;
       track.enabled = !track.enabled;
       renderSpeedControls();
+      syncWebRTCTracks();
     }
 
     function toggleScreenShare() {
@@ -5415,66 +5633,461 @@
       screenStream?.getTracks().forEach(track => track.stop());
       screenStream = null;
       renderSpeedControls();
+      syncWebRTCTracks();
     }
 
-    function endSpeedCall(notify = true) {
-      const hadPreview = localStream || screenStream || pendingCapture;
-      captureGeneration++;
-      pendingCapture = false;
-      localStream?.getTracks().forEach(track => track.stop());
-      localStream = null;
-      stopScreenShare();
-      if (notify && hadPreview) showToast('info', 'Preview stopped', 'Camera and screen capture are off.');
+    function teardownPeerConnection() {
+      unsubSpeedCall?.(); unsubSpeedCall = null;
+      unsubSpeedCandidates?.(); unsubSpeedCandidates = null;
+      unsubSpeedChats?.(); unsubSpeedChats = null;
+      unsubSpeedReactions?.(); unsubSpeedReactions = null;
+
+      if (peerConnection) {
+        try {
+          peerConnection.ontrack = null;
+          peerConnection.onicecandidate = null;
+          peerConnection.onconnectionstatechange = null;
+          peerConnection.oniceconnectionstatechange = null;
+          peerConnection.close();
+        } catch {}
+      }
+      peerConnection = null;
+      audioSender = null;
+      videoSender = null;
+      remoteMediaStream = null;
+      remoteVideoHasFrames = false;
+      partnerVideoReported = null;
+      pendingRemoteCandidates = [];
+      seenCandidateIds = new Set();
+      seenReactionIds = new Set();
+      activeCallId = null;
+      activeCallRole = null;
+      activePartner = null;
+      lastRenderedChatCount = -1;
+
+      const remoteVideo = document.getElementById('remote-video');
+      if (remoteVideo) remoteVideo.srcObject = null;
     }
 
-    window.addEventListener('pagehide', () => endSpeedCall(false));
+    function flushPendingCandidates() {
+      if (!peerConnection || !peerConnection.remoteDescription) return;
+      while (pendingRemoteCandidates.length) {
+        const cand = pendingRemoteCandidates.shift();
+        peerConnection.addIceCandidate(new RTCIceCandidate(cand)).catch(() => {});
+      }
+    }
 
-    const PEER_STUDENTS = [
-      { name: "Dev Sharma", college: "IIIT Bangalore • Full-Stack Dev", avatar: "💻", tag: "hackathon" },
-      { name: "Priya Kumar", college: "Bangalore S-VYASA • Data Science", avatar: "👩‍💻", tag: "ai" },
-      { name: "K.M. Usha", college: "Bangalore S-VYASA • Computer Vision", avatar: "🧠", tag: "ai" },
-      { name: "Chandrakala M", college: "RV College of Engineering • Frontend", avatar: "⚡", tag: "hackathon" },
-      { name: "Sourav Paul", college: "IIT Delhi • ZK Cryptographer", avatar: "🛡️", tag: "study" },
-      { name: "Arjun Verma", college: "NIT Surathkal • Rust Core Dev", avatar: "🚀", tag: "hackathon" },
-      { name: "Sneha Reddy", college: "PES University • Blockchain Architecture", avatar: "🌐", tag: "study" }
-    ];
-    let peerIdx = 0;
-    let currentMatchFilter = 'all';
-    let demoChatGeneration = 0;
+    async function startWebRTCCall(callId, role, partner) {
+      if (!campus?.speedlink) return;
+      if (activeCallId === callId && peerConnection) return;
+
+      teardownPeerConnection();
+      activeCallId = callId;
+      activeCallRole = role;
+      activePartner = partner;
+      speedState = 'connecting';
+      lastRenderedChatCount = -1;
+
+      const chatBox = document.getElementById('speed-chat-box');
+      if (chatBox) {
+        chatBox.replaceChildren();
+        appendSpeedMessage('peer', 'System', `Matched with ${partner?.name || 'Peer'}. Connecting live video & chat…`);
+      }
+      renderRemotePeerState();
+
+      const pc = new RTCPeerConnection(SPEED_RTC_CONFIG);
+      peerConnection = pc;
+      remoteMediaStream = new MediaStream();
+
+      const remoteVideo = document.getElementById('remote-video');
+      if (remoteVideo) {
+        remoteVideo.srcObject = remoteMediaStream;
+        const markFramesReady = () => {
+          if (remoteVideo.videoWidth > 0) {
+            remoteVideoHasFrames = true;
+            renderRemotePeerState();
+          }
+        };
+        remoteVideo.onloadeddata = markFramesReady;
+        remoteVideo.onplaying = markFramesReady;
+        remoteVideo.onresize = markFramesReady;
+      }
+
+      pc.ontrack = event => {
+        if (!remoteMediaStream) remoteMediaStream = new MediaStream();
+        if (!remoteMediaStream.getTracks().some(t => t.id === event.track.id)) {
+          remoteMediaStream.addTrack(event.track);
+        }
+        if (remoteVideo && remoteVideo.srcObject !== remoteMediaStream) {
+          remoteVideo.srcObject = remoteMediaStream;
+        }
+        if (event.track.kind === 'video') {
+          event.track.onunmute = () => {
+            remoteVideoHasFrames = true;
+            renderRemotePeerState();
+          };
+          event.track.onmute = () => {
+            remoteVideoHasFrames = false;
+            renderRemotePeerState();
+          };
+          if (!event.track.muted) {
+            remoteVideoHasFrames = true;
+            renderRemotePeerState();
+          }
+        }
+        remoteVideo?.play?.().catch(() => {});
+      };
+
+      const activeAudio = getActiveAudioTrack();
+      const activeVideo = getActiveVideoTrack();
+      const audioTransceiver = pc.addTransceiver('audio', { direction: 'sendrecv' });
+      const videoTransceiver = pc.addTransceiver('video', { direction: 'sendrecv' });
+      audioSender = audioTransceiver.sender;
+      videoSender = videoTransceiver.sender;
+      if (activeAudio && activeAudio.enabled) {
+        await audioSender.replaceTrack(activeAudio).catch(() => {});
+      }
+      if (activeVideo && activeVideo.enabled) {
+        await videoSender.replaceTrack(activeVideo).catch(() => {});
+      }
+
+      const localCandCol = role === 'caller' ? 'callerCandidates' : 'calleeCandidates';
+      const remoteCandCol = role === 'caller' ? 'calleeCandidates' : 'callerCandidates';
+      const myProfile = getSpeedPeerProfile();
+
+      pc.onicecandidate = event => {
+        if (event.candidate && activeCallId === callId) {
+          campus.speedlink.addCandidate(callId, localCandCol, event.candidate.toJSON());
+        }
+      };
+
+      pc.onconnectionstatechange = () => {
+        if (peerConnection !== pc) return;
+        const st = pc.connectionState;
+        if (st === 'connected') {
+          speedState = 'connected';
+          renderRemotePeerState();
+        } else if (st === 'failed' || st === 'closed') {
+          handlePartnerDisconnected('Connection lost.');
+        }
+      };
+
+      pc.oniceconnectionstatechange = () => {
+        if (peerConnection !== pc) return;
+        if (pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed') {
+          speedState = 'connected';
+          renderRemotePeerState();
+        }
+      };
+
+      // Subscribe to remote ICE candidates
+      unsubSpeedCandidates = campus.speedlink.watchCandidates(callId, remoteCandCol, (id, cand) => {
+        if (peerConnection !== pc || seenCandidateIds.has(id)) return;
+        seenCandidateIds.add(id);
+        if (pc.remoteDescription) {
+          pc.addIceCandidate(new RTCIceCandidate(cand)).catch(() => {});
+        } else {
+          pendingRemoteCandidates.push(cand);
+        }
+      });
+
+      // Subscribe to live chat & reactions
+      unsubSpeedChats = campus.speedlink.watchChats(callId, msgs => {
+        if (activeCallId !== callId || !chatBox) return;
+        chatBox.replaceChildren();
+        if (!msgs.length) {
+          appendSpeedMessage('peer', 'System', `Connected with ${activePartner?.name || 'Peer'}. Say hello!`);
+        } else {
+          msgs.forEach(m => {
+            appendSpeedMessage(m.senderId === myProfile.peerId ? 'me' : 'peer', m.senderId === myProfile.peerId ? 'You' : (m.senderName || 'Peer'), m.text || '');
+          });
+        }
+        lastRenderedChatCount = msgs.length;
+      });
+
+      unsubSpeedReactions = campus.speedlink.watchReactions(callId, (id, react) => {
+        if (activeCallId !== callId || seenReactionIds.has(id)) return;
+        seenReactionIds.add(id);
+        if (react?.emoji) renderFloatingReaction(react.emoji);
+      });
+
+      let offerHandled = false;
+      let answerHandled = false;
+
+      unsubSpeedCall = campus.speedlink.watchCall(callId, async callData => {
+        if (peerConnection !== pc) return;
+        if (!callData || callData.status === 'ended') {
+          handlePartnerDisconnected(`${activePartner?.name || 'Peer'} left the call.`);
+          return;
+        }
+        const partnerVideoField = role === 'caller' ? callData.calleeVideo : callData.callerVideo;
+        if (typeof partnerVideoField === 'boolean' && partnerVideoReported !== partnerVideoField) {
+          partnerVideoReported = partnerVideoField;
+          renderRemotePeerState();
+        }
+        try {
+          if (role === 'caller' && callData.answer && !answerHandled && !pc.currentRemoteDescription) {
+            answerHandled = true;
+            await pc.setRemoteDescription(new RTCSessionDescription(callData.answer));
+            flushPendingCandidates();
+            speedState = 'connected';
+            renderRemotePeerState();
+          } else if (role === 'callee' && callData.offer && !offerHandled && !pc.currentRemoteDescription) {
+            offerHandled = true;
+            await pc.setRemoteDescription(new RTCSessionDescription(callData.offer));
+            flushPendingCandidates();
+            const answer = await pc.createAnswer();
+            await pc.setLocalDescription(answer);
+            await campus.speedlink.updateCall(callId, {
+              answer: { type: answer.type, sdp: answer.sdp },
+              calleeVideo: isLocalVideoEnabled()
+            });
+            speedState = 'connected';
+            renderRemotePeerState();
+          }
+        } catch (err) {
+          console.warn('WebRTC signaling step error:', err);
+        }
+      });
+
+      if (role === 'caller') {
+        try {
+          const offer = await pc.createOffer();
+          await pc.setLocalDescription(offer);
+          await campus.speedlink.updateCall(callId, {
+            offer: { type: offer.type, sdp: offer.sdp },
+            callerVideo: isLocalVideoEnabled()
+          });
+        } catch (err) {
+          console.warn('WebRTC offer creation failed:', err);
+        }
+      }
+    }
+
+    function handlePartnerDisconnected(reason) {
+      const wasInCall = Boolean(activeCallId);
+      teardownPeerConnection();
+      if (wasInCall) {
+        speedState = 'idle';
+        const myProfile = getSpeedPeerProfile();
+        if (campus?.speedlink) {
+          campus.speedlink.upsertQueuePeer(myProfile.peerId, {
+            ...myProfile,
+            tag: currentMatchFilter,
+            status: 'browsing',
+            callId: null,
+            partnerId: null
+          }).catch(() => {});
+        }
+        showToast('info', 'Call ended', reason || 'Peer disconnected.');
+      }
+      renderSpeedControls();
+    }
+
+    async function publishSpeedPresence(status) {
+      if (!campus?.speedlink) return;
+      const profile = getSpeedPeerProfile();
+      await campus.speedlink.upsertQueuePeer(profile.peerId, {
+        ...profile,
+        tag: currentMatchFilter,
+        status,
+        videoOn: isLocalVideoEnabled(),
+        callId: activeCallId || null
+      }).catch(() => {});
+    }
+
+    async function attemptQueueMatch(peers) {
+      if (matchingInFlight || speedState !== 'searching' || !campus?.speedlink) return;
+      const myProfile = getSpeedPeerProfile();
+      const myDoc = peers.find(p => p.peerId === myProfile.peerId);
+      if (myDoc?.status === 'matched' && myDoc.callId) {
+        await startWebRTCCall(myDoc.callId, myDoc.role || 'callee', {
+          peerId: myDoc.partnerId,
+          name: myDoc.partnerName || 'Campus Peer',
+          college: myDoc.partnerCollege || 'Campus Builder',
+          avatar: myDoc.partnerAvatar || '🎓'
+        });
+        return;
+      }
+
+      const now = Date.now();
+      const eligible = peers.filter(p =>
+        p.peerId !== myProfile.peerId &&
+        p.status === 'waiting' &&
+        typeof p.lastSeen === 'number' &&
+        now - p.lastSeen < 35000 &&
+        (currentMatchFilter === 'all' || !p.tag || p.tag === 'all' || p.tag === currentMatchFilter)
+      );
+      if (!eligible.length) return;
+
+      const target = eligible[0];
+      if (myProfile.peerId > target.peerId && now - target.lastSeen < 1500) return;
+
+      matchingInFlight = true;
+      try {
+        const res = await campus.speedlink.tryMatch({ ...myProfile, tag: currentMatchFilter, videoOn: isLocalVideoEnabled() }, target.peerId);
+        if (res?.callId) {
+          await startWebRTCCall(res.callId, res.role, res.partner);
+        }
+      } catch (err) {
+        console.warn('Matchmaking attempt skipped:', err);
+      } finally {
+        matchingInFlight = false;
+      }
+    }
+
+    async function enterSpeedLinkRoom() {
+      renderSpeedControls();
+      try {
+        await startCampusSession();
+      } catch {}
+
+      if (!campus?.speedlink) {
+        speedSignalingUnavailable = true;
+        speedAuthRequired = false;
+        onlineOthersCount = 0;
+        renderSpeedControls();
+        return;
+      }
+
+      if (!campus.isSignedIn()) {
+        speedAuthRequired = true;
+        speedSignalingUnavailable = false;
+        onlineOthersCount = 0;
+        renderSpeedControls();
+        return;
+      }
+
+      speedAuthRequired = false;
+      speedSignalingUnavailable = false;
+      const myProfile = getSpeedPeerProfile();
+      if (speedState === 'idle') {
+        await publishSpeedPresence('browsing');
+      }
+
+      if (!speedHeartbeatTimer) {
+        speedHeartbeatTimer = setInterval(() => {
+          if (activeTab !== 'speedlink' || !campus?.isSignedIn()) return;
+          const st = speedState === 'searching' ? 'waiting' : (activeCallId ? 'matched' : 'browsing');
+          publishSpeedPresence(st);
+        }, 10000);
+      }
+
+      if (!unsubSpeedQueue) {
+        unsubSpeedQueue = campus.speedlink.watchQueue(peers => {
+          const now = Date.now();
+          const others = peers.filter(p =>
+            p.peerId !== myProfile.peerId &&
+            typeof p.lastSeen === 'number' &&
+            now - p.lastSeen < 35000
+          );
+          onlineOthersCount = others.length;
+
+          if (speedState === 'searching') {
+            attemptQueueMatch(peers);
+          } else if ((speedState === 'connected' || speedState === 'connecting') && activePartner?.peerId) {
+            const partnerRow = peers.find(p => p.peerId === activePartner.peerId);
+            if (!partnerRow || now - (partnerRow.lastSeen || 0) >= 35000) {
+              handlePartnerDisconnected(`${activePartner.name || 'Peer'} went offline.`);
+              return;
+            }
+          }
+          renderRemotePeerState();
+        }, err => {
+          if (err?.code === 'permission-denied') speedAuthRequired = true;
+          else speedSignalingUnavailable = true;
+          onlineOthersCount = 0;
+          renderRemotePeerState();
+        });
+      }
+    }
+
+    function leaveSpeedLinkRoom() {
+      if (speedHeartbeatTimer) { clearInterval(speedHeartbeatTimer); speedHeartbeatTimer = null; }
+      unsubSpeedQueue?.(); unsubSpeedQueue = null;
+      const myProfile = getSpeedPeerProfile();
+      if (activeCallId && campus?.speedlink && campus.isSignedIn()) {
+        campus.speedlink.endCall(activeCallId);
+      }
+      if (campus?.speedlink && campus.isSignedIn()) {
+        campus.speedlink.removeQueuePeer(myProfile.peerId);
+      }
+      endSpeedCall(false);
+    }
 
     function setMatchFilter(filter, btn) {
       playAudio('click');
       document.querySelectorAll('.intent-chip').forEach(c => c.classList.remove('active'));
       if (btn) btn.classList.add('active');
       currentMatchFilter = filter;
-      peerIdx = -1;
-      nextSpeedMatch();
+      if (!campus?.isSignedIn()) {
+        renderRemotePeerState();
+        return;
+      }
+      if (speedState === 'searching') {
+        publishSpeedPresence('waiting');
+      } else if (activeTab === 'speedlink') {
+        publishSpeedPresence('browsing');
+      }
+      renderRemotePeerState();
     }
 
-    function nextSpeedMatch() {
+    async function nextSpeedMatch() {
       playAudio('beep');
-      const filtered = currentMatchFilter === 'all'
-        ? PEER_STUDENTS
-        : PEER_STUDENTS.filter(p => p.tag === currentMatchFilter);
-      const pool = filtered.length > 0 ? filtered : PEER_STUDENTS;
-      peerIdx = (peerIdx + 1) % pool.length;
-      const peer = pool[peerIdx];
-      const nameEl = document.getElementById('remote-partner-name');
-      const colEl = document.getElementById('remote-partner-college');
-      const avEl = document.getElementById('remote-avatar');
-      if (nameEl) nameEl.textContent = peer.name;
-      if (colEl) colEl.textContent = peer.college;
-      if (avEl) avEl.textContent = peer.avatar;
-      demoChatGeneration++;
-      const chatBox = document.getElementById('speed-chat-box');
-      if (chatBox) {
-        chatBox.replaceChildren();
-        appendSpeedMessage('peer', peer.name.split(' ')[0], 'Hi! What are you working on?');
+      await enterSpeedLinkRoom();
+      if (!campus?.speedlink) {
+        showToast('info', 'No user online', 'Live peer signaling is unavailable right now.');
+        return;
+      }
+      if (!campus.isSignedIn()) {
+        showToast('info', 'Sign in required', 'Sign in with Google or email to join live SpeedLink matching.');
+        openAuthModal('signin', () => nextSpeedMatch());
+        return;
+      }
+
+      if (activeCallId) {
+        await campus.speedlink.endCall(activeCallId);
+      }
+      teardownPeerConnection();
+
+      if (!localStream && !screenStream) {
+        await requestPreview('camera', { silent: true });
+      }
+
+      speedState = 'searching';
+      await publishSpeedPresence('waiting');
+      renderSpeedControls();
+
+      if (onlineOthersCount === 0) {
+        showToast('info', 'No user online', 'No active user is online right now. Waiting in queue…');
       }
     }
 
-    function sendVideoReaction(emoji) {
-      playAudio('click');
+    function endSpeedCall(notify = true) {
+      const hadAnything = Boolean(localStream || screenStream || pendingCapture || activeCallId || speedState !== 'idle');
+      if (activeCallId && campus?.speedlink) {
+        campus.speedlink.endCall(activeCallId);
+      }
+      teardownPeerConnection();
+      speedState = 'idle';
+
+      captureGeneration++;
+      pendingCapture = false;
+      localStream?.getTracks().forEach(track => track.stop());
+      localStream = null;
+      screenStream?.getTracks().forEach(track => track.stop());
+      screenStream = null;
+
+      if (activeTab === 'speedlink' && campus?.speedlink) {
+        publishSpeedPresence('browsing');
+      }
+      renderSpeedControls();
+      if (notify && hadAnything) showToast('info', 'Call ended', 'Disconnected and camera/screen stopped.');
+    }
+
+    window.addEventListener('pagehide', () => leaveSpeedLinkRoom());
+
+    function renderFloatingReaction(emoji) {
       const container = document.getElementById('remote-video-tile');
       if (!container) return;
       const bubble = document.createElement('div');
@@ -5492,9 +6105,22 @@
       setTimeout(() => bubble.remove(), 1300);
     }
 
+    function sendVideoReaction(emoji) {
+      if (!activeCallId || !campus?.speedlink) {
+        showToast('info', 'No user online', 'Connect with an active user to send reactions.');
+        return;
+      }
+      playAudio('click');
+      const myProfile = getSpeedPeerProfile();
+      campus.speedlink.sendReaction(activeCallId, { emoji, senderId: myProfile.peerId });
+    }
+
     function sendQuickChat(msg) {
       const input = document.getElementById('speed-chat-input');
-      if (!input) return;
+      if (!input || input.disabled) {
+        showToast('info', 'No user online', 'Connect with an active user to chat.');
+        return;
+      }
       input.value = msg;
       sendSpeedChat();
     }
@@ -5511,19 +6137,26 @@
       chat.scrollTop = chat.scrollHeight;
     }
 
-    function sendSpeedChat() {
+    async function sendSpeedChat() {
       const input = document.getElementById('speed-chat-input');
       if (!input) return;
+      if (!activeCallId || !campus?.speedlink) {
+        showToast('info', 'No user online', 'Connect with an active user to send messages.');
+        return;
+      }
       const text = input.value.trim();
       if (!text) return;
-      appendSpeedMessage('me', 'You', text);
       input.value = '';
-      const generation = demoChatGeneration;
-      setTimeout(() => {
-        if (generation === demoChatGeneration) {
-          appendSpeedMessage('peer', 'Demo peer', "Sounds good! What would you build first?");
-        }
-      }, 900);
+      const myProfile = getSpeedPeerProfile();
+      try {
+        await campus.speedlink.sendChat(activeCallId, {
+          senderId: myProfile.peerId,
+          senderName: myProfile.name,
+          text
+        });
+      } catch {
+        showToast('error', 'Message failed', 'Could not deliver message.');
+      }
     }
 
 
@@ -7461,6 +8094,14 @@
         setAccountView(user ? user.emailVerified ? 'profile' : 'verify' : 'signin');
       }
       const uid = getFirebaseUser()?.uid || null;
+      if (activeTab === 'speedlink') {
+        if (currentUser) enterSpeedLinkRoom();
+        else {
+          leaveSpeedLinkRoom();
+          speedAuthRequired = true;
+          renderSpeedControls();
+        }
+      }
       if (uid === teamUserId || !campus) return;
       stopTeams?.();
       teamUserId = uid;
@@ -7483,7 +8124,8 @@
     }
 
     function startCampusSession() {
-      if (campus || connectingCampus) return;
+      if (campus) return Promise.resolve(campus);
+      if (connectingCampus) return connectingCampus;
       connectingCampus = import('./campus-data.js').then(({ connectCampus }) => connectCampus(applyAccount))
         .then(connection => {
           campus = connection;

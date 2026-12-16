@@ -7,6 +7,10 @@ The website at [newtonslobby.com](https://newtonslobby.com) is the browser compa
 - **Published events** come from Firestore `campusEvents`. Trusted admins publish records with `published: true`, `title`, `organizer`, `description`, and the organizer's HTTPS `url`. Optional filters are `region` (`india` or `global`), `category` (`algo`, `ai`, `gov`, `cyber`, `web3`, or `space`), and `format` (`online` or `in-person`).
 - **Web DareDrop** keeps uploaded videos private in Firebase Storage. Android's community proof feed stays separate. Browser study notes and media previews remain local.
 
+## Connected campus companion
+
+The home page reads the signed-in user's canonical Android profile from `users/{uid}` and the active club directory from `clubs`. These views are read-only and clear when the account changes. Team invitations use `https://newtonslobby.com/?team=ID#teams` and open the corresponding live project after sign-in. Explicit Android links open Teams, Clubs, or a specific project in a compatible app version; no credentials are included. Install the companion Android release before testing links. Browsers without the app can continue using the website. Club administration, messaging, calls and wallet transactions are not synchronized by this change.
+
 ## Release
 
 1. Review and deploy Firestore and Storage rules **from the Android repository**. It owns the combined rules for both clients, so website releases can deploy Hosting independently. See the companion PR and test both clients on a staging Firebase project.

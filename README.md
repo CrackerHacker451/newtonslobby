@@ -9,7 +9,7 @@ The website at [newtonslobby.com](https://newtonslobby.com) is the browser compa
 
 ## Connected campus companion
 
-The home page reads the signed-in user's canonical Android profile from `users/{uid}` and the active club directory from `clubs`. These views are read-only and clear when the account changes. Team invitations use `https://newtonslobby.com/?team=ID#teams` and open the corresponding live project after sign-in. Explicit Android links open Teams, Clubs, or a specific project in a compatible app version; no credentials are included. Install the companion Android release before testing links. Browsers without the app can continue using the website. Club administration, messaging, calls and wallet transactions are not synchronized by this change.
+The home page reads the signed-in user's canonical Android profile from `users/{uid}` and the active club directory from `clubs`. These views are read-only and clear when the account changes. Team invitations use `https://newtonslobby.com/?team=ID#teams` and open the corresponding live project after sign-in. Explicit Android links open Teams, Clubs, or a specific project in a compatible app version; no credentials are included. Install the companion Android release before testing links. Browsers without the app can continue using the website. The companion also reads the user's own notification inbox (latest 30, with mark-as-read), recorded UniCoins balance, and participant-only conversation list (up to 30). Clicking a conversation opens Android; no browser access to message text or encryption keys is added. Club administration, browser message composition, calls, wallet transfers and AI history remain separate pending security work.
 
 ## Release
 

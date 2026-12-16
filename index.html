@@ -3612,6 +3612,16 @@
           <div class="companion-top"><h3>Campus clubs</h3><button type="button" class="dashboard-btn" id="companion-refresh">Refresh</button></div>
           <p id="companion-club-status" role="status"></p>
           <div id="companion-clubs" class="companion-clubs"></div>
+          <section class="companion-connected" aria-labelledby="companion-connected-title">
+            <h3 id="companion-connected-title">Account activity</h3>
+            <p id="companion-wallet-status" role="status">Sign in to view your balance.</p>
+            <div id="companion-wallet" hidden><span class="card-kicker">UniCoins · read-only balance</span><strong id="companion-balance" class="companion-balance"></strong><p class="companion-note">Transfers and rewards remain in the app.</p></div>
+            <div class="companion-top"><h3>Notifications</h3><a class="dashboard-btn" href="newtonslobby://campus/notifications">Open inbox in Android</a></div>
+            <p id="companion-inbox-status" role="status"></p><div id="companion-inbox" class="companion-list"></div>
+            <div class="companion-top"><h3>Conversations</h3><a class="dashboard-btn" href="newtonslobby://campus/messages">Open messages in Android</a></div>
+            <p id="companion-chat-status" role="status"></p><div id="companion-chats" class="companion-list"></div>
+            <p class="companion-note">Private message text, attachments, sending and calls remain in Android until a secure cross-platform protocol is available.</p>
+          </section>
           <p class="companion-note">Club management and participation remain in the Android app. Sign in with the same Firebase account on both devices.</p>
         </section>
         <div class="copilot-prompt-box" style="margin-top: 2rem;">

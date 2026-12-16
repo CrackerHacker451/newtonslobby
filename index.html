@@ -7995,6 +7995,7 @@
           <article class="team-hub-card">
             <p class="card-kicker">${esc(t.hackathon)}</p>
             <h3>${esc(t.name)}</h3>
+            ${t.fromFirestore ? '' : '<p class="card-kicker">Local preview · not synced to Android</p>'}
             ${t.leader ? `<p class="team-lead">Led by ${esc(t.leader)}</p>` : ''}
             <p class="team-description">${esc(t.desc)}</p>
             <dl class="team-details">
@@ -8003,7 +8004,7 @@
             </dl>
             <div class="team-card-footer">
               <span class="roster-count">${t.status === 'Completed' ? 'Completed' : isFull ? 'Team full' : `${memberCount} of ${t.max} spots filled`}</span>
-              ${/^[A-Za-z0-9_-]{1,128}$/.test(t.id) ? `<a class="text-link" href="newtonslobby://campus/team/${encodeURIComponent(t.id)}">Open in app</a>` : ''}
+              ${t.fromFirestore && /^[A-Za-z0-9_-]{1,128}$/.test(t.id) ? `<a class="text-link" href="newtonslobby://campus/team/${encodeURIComponent(t.id)}">Open in app</a>` : ''}
               <button type="button" class="dashboard-btn ${isFull || hasJoined ? '' : 'dashboard-btn-primary'}"
                       data-join-team="${esc(t.id)}" ${isFull || hasJoined || t.status === 'Completed' ? 'disabled' : ''}>
                 ${hasJoined ? 'Joined' : t.status === 'Completed' ? 'Completed' : isFull ? 'Team full' : 'Join team'}
@@ -8095,9 +8096,9 @@
 
     function allTeams() {
       const live = teamList.map(t => ({ ...t, fromFirestore: true }));
-      const seen = new Set(live.map(t => t.name.toLowerCase()));
-      const extras = [...localTeams, ...TEAMS_DATA].filter(t => !seen.has(t.name.toLowerCase()));
-      return [...live, ...extras];
+      // Canonical teams never mix with sample or browser-local data in a shared invitation or verified session.
+      if (validSharedTeam || getFirebaseUser()) return live;
+      return [...localTeams, ...TEAMS_DATA].map(t => ({ ...t, fromFirestore: false }));
     }
 
     function getTeamMemberCount(team) {
@@ -8182,7 +8183,7 @@
           eventMessage = '';
           renderNewsSpotlight();
           filterNews();
-          accountStatus.textContent = 'Cloud account service unavailable. Sign in with your Newton Student ID above or try again.';
+          accountStatus.textContent = 'Cloud account service unavailable. Check your connection and try again.';
         })
         .finally(() => { connectingCampus = null; });
     }
@@ -8502,14 +8503,10 @@
 
       if (accountBusy) return;
       const { email, password, displayName } = accountForm.elements;
-      const identifier = email.value.trim();
+      const rawIdentifier = email.value.trim();
+      const identifier = action === 'signin' && rawIdentifier && !rawIdentifier.includes('@')
+        ? rawIdentifier + '@nl-lobby.app' : rawIdentifier;
       const name = displayName.value.trim();
-
-      if (action === 'signin' && identifier && !identifier.includes('@')) {
-        tryNewtonCredentialSignIn(identifier, password.value);
-        password.value = '';
-        return;
-      }
 
       if (!campus) {
         startCampusSession();
@@ -8523,7 +8520,7 @@
         }
       }
       if (!campus) {
-        accountStatus.textContent = 'Cloud Firebase connection unavailable. Sign in with your Newton Student ID above or check your connection.';
+        accountStatus.textContent = 'Cloud Firebase connection unavailable. Check your connection and try again.';
         return;
       }
 
@@ -8623,6 +8620,10 @@
 
     async function joinTeam(teamId) {
       const team = allTeams().find(t => t.id === teamId);
+      if (!team) {
+        showToast('info', 'Team unavailable', 'Refresh the campus directory and try again.');
+        return;
+      }
       if (!getActiveUser()) {
         openAuthModal('signin', () => joinTeam(teamId));
         return;
@@ -8640,6 +8641,11 @@
         } catch {
           showToast('error', 'Could not join team', 'Try again when you’re connected.');
         }
+        return;
+      }
+      if (!team.fromFirestore) {
+        showToast('info', 'Local preview', 'This sample or local team is not shared with Android. Sign in with a verified account to join live teams.');
+        if (!getFirebaseUser()) openAuthModal(currentUser ? 'verify' : 'signin');
         return;
       }
       if (!joinedLocalTeamIds.includes(teamId)) {

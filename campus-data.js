@@ -120,6 +120,7 @@ export async function connectCampus(onUserChanged) {
         const team = toCampusTeam(snapshot);
         if (!team) return 'missing';
         if (team.memberIds.includes(uid)) return 'joined';
+        if (String(project.status).toLowerCase() === 'completed') return 'missing';
         if (project.members.length >= team.max) return 'full';
         transaction.update(target, { members: [...project.members, uid] });
         return 'joined';

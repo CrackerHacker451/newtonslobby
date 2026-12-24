@@ -5490,7 +5490,7 @@
         }
         if (colEl) {
           if (speedAuthRequired) {
-            colEl.textContent = 'No user online • Sign in with Google or email to connect live';
+            colEl.textContent = 'Sign in with Google or email to connect live';
           } else if (speedSignalingUnavailable) {
             colEl.textContent = 'Live matchmaking unavailable — no active peers';
           } else if (onlineOthersCount === 0) {
@@ -5530,7 +5530,7 @@
         chatInput.disabled = !canChat;
         chatInput.placeholder = canChat
           ? `Message ${activePartner?.name || 'peer'}…`
-          : (onlineOthersCount === 0 ? 'No user online — connect to chat…' : 'Click Find live peer to chat…');
+          : (onlineOthersCount === 0 ? 'Connect to chat…' : 'Find a peer to chat…');
       }
       if (chatSend) chatSend.disabled = !canChat;
       document.querySelectorAll('#section-speedlink .quick-chip, #section-speedlink .reaction-btn').forEach(btn => {

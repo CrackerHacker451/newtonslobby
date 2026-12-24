@@ -3616,10 +3616,16 @@
             <h3 id="companion-connected-title">Account activity</h3>
             <p id="companion-wallet-status" role="status">Sign in to view your balance.</p>
             <div id="companion-wallet" hidden><span class="card-kicker">UniCoins · read-only balance</span><strong id="companion-balance" class="companion-balance"></strong><p class="companion-note">Transfers and rewards remain in the app.</p></div>
-            <div class="companion-top"><h3>Notifications</h3><a class="dashboard-btn" href="newtonslobby://campus/notifications">Open inbox in Android</a></div>
-            <p id="companion-inbox-status" role="status"></p><div id="companion-inbox" class="companion-list"></div>
-            <div class="companion-top"><h3>Conversations</h3><a class="dashboard-btn" href="newtonslobby://campus/messages">Open messages in Android</a></div>
-            <p id="companion-chat-status" role="status"></p><div id="companion-chats" class="companion-list"></div>
+            <div class="companion-activity-grid">
+              <div class="companion-subcard">
+                <div class="companion-top"><h3>Notifications</h3><a class="dashboard-btn" href="newtonslobby://campus/notifications">Open inbox</a></div>
+                <p id="companion-inbox-status" role="status"></p><div id="companion-inbox" class="companion-list"></div>
+              </div>
+              <div class="companion-subcard">
+                <div class="companion-top"><h3>Conversations</h3><a class="dashboard-btn" href="newtonslobby://campus/messages">Open messages</a></div>
+                <p id="companion-chat-status" role="status"></p><div id="companion-chats" class="companion-list"></div>
+              </div>
+            </div>
             <p class="companion-note">Private message text, attachments, sending and calls remain in Android until a secure cross-platform protocol is available.</p>
           </section>
           <p class="companion-note">Club management and participation remain in the Android app. Sign in with the same Firebase account on both devices.</p>
@@ -3914,7 +3920,7 @@
             </div>
           </div>
           <div class="chat-input-row">
-            <input type="text" id="speed-chat-input" class="chat-input-field" aria-label="Message connected peer" placeholder="No user online — connect to chat…" onkeydown="if(event.key==='Enter') sendSpeedChat()" disabled>
+            <input type="text" id="speed-chat-input" class="chat-input-field" aria-label="Message connected peer" placeholder="Connect to chat…" onkeydown="if(event.key==='Enter') sendSpeedChat()" disabled>
             <button type="button" id="btn-speed-send" class="chat-send-btn" onclick="sendSpeedChat()" disabled>Send</button>
           </div>
         </div>
@@ -5026,7 +5032,7 @@
         id: "ark_ent_01",
         title: "Advanced Engineering Calculus & Vector Fields",
         category: "Math",
-        author: "Prof. R. Narayana (S-VYASA)",
+        author: "Prof. R. Narayana (S&#8209;VYASA)",
         swarmHash: "bzz://7a8f9c1e...d4b2",
         ttlDays: 28,
         previewText: "Chapter 4: Green's Theorem and Divergence in Multidimensional Vector Spaces. Key formulas and complete solved university exam question papers."
@@ -5044,7 +5050,7 @@
         id: "ark_ent_03",
         title: "Data Structures & Modern C++20 Algorithms",
         category: "CS",
-        author: "Laltesh Chaudhary (S-VYASA University)",
+        author: "Laltesh Chaudhary (S&#8209;VYASA University)",
         swarmHash: "bzz://3f89a019...c0f4",
         ttlDays: 30,
         previewText: "Comprehensive implementation of Red-Black Trees, Graph Dijkstra, Segment Trees with Lazy Propagation, and concurrency primitives."
@@ -5062,7 +5068,7 @@
         id: "ark_ent_05",
         title: "Quantum Entanglement & Qubit Cryptography",
         category: "Math",
-        author: "K.M. Usha (S-VYASA University)",
+        author: "K.M. Usha (S&#8209;VYASA University)",
         swarmHash: "bzz://c10b981c...48d7",
         ttlDays: 29,
         previewText: "Mathematical foundations of Shor's algorithm, quantum key distribution (BB84), and lattice-based post-quantum cryptography."

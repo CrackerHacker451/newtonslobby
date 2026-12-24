@@ -1,2 +1,107 @@
-.companion-panel{margin:1.5rem 0;padding:clamp(1rem,3vw,1.6rem);border:1px solid var(--c-border,#526172);border-radius:18px;background:var(--c-surface,#17212c);color:var(--c-text-primary,#f0f5fa)}.companion-panel h2,.companion-panel h3,.companion-panel h4{margin:.35rem 0}.companion-panel p{margin:.5rem 0;line-height:1.5}.companion-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem}.companion-clubs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:.75rem;margin-top:.7rem}.companion-club{border:1px solid var(--c-border,#526172);padding:.85rem;border-radius:12px;overflow-wrap:anywhere}.companion-note{opacity:.8;font-size:.9rem}.companion-panel [hidden],.companion-panel[hidden]{display:none!important}
-.companion-connected{margin-top:1.5rem;padding-top:1rem;border-top:1px solid var(--c-border,#526172)}#companion-wallet{padding:1rem;border:1px solid var(--c-border,#526172);border-radius:12px;margin:.8rem 0 1.2rem}.companion-balance{display:block;font-size:2rem;line-height:1.4;font-variant-numeric:tabular-nums}.companion-list{display:grid;gap:.65rem;margin:.5rem 0 1.3rem}.companion-list-row{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.65rem;padding:.8rem;border:1px solid var(--c-border,#526172);border-radius:12px;overflow-wrap:anywhere}.companion-list-row>div{flex:1;min-width:0}.companion-list-row p{margin:.25rem 0}.companion-list-row small{opacity:.8}
+.companion-panel {
+  margin: 1.75rem 0;
+  padding: clamp(1.1rem, 3vw, 1.75rem);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 20px;
+  background-color: rgba(16, 20, 28, 0.84);
+  background-image:
+    radial-gradient(ellipse at 0% 100%, rgba(219, 234, 254, 0.08), transparent 52%),
+    radial-gradient(ellipse at 100% 0%, rgba(219, 234, 254, 0.1), transparent 52%);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  color: #f3f4f6;
+}
+.companion-panel h2, .companion-panel h3, .companion-panel h4 {
+  margin: .25rem 0;
+  color: #ffffff;
+}
+.companion-panel p {
+  margin: .4rem 0;
+  line-height: 1.5;
+  color: #a1a9b8;
+}
+.companion-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .6rem .75rem;
+  margin-top: .75rem;
+}
+.companion-top:first-child { margin-top: 0; }
+.companion-top .dashboard-btn {
+  min-height: 36px;
+  padding: .38rem .8rem;
+  font-size: .8rem;
+}
+.companion-clubs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: .75rem;
+  margin-top: .7rem;
+}
+.companion-club {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+  padding: .9rem;
+  border-radius: 14px;
+  overflow-wrap: anywhere;
+}
+.companion-note {
+  color: #788296;
+  font-size: .84rem;
+}
+.companion-panel [hidden], .companion-panel[hidden] { display: none !important; }
+.companion-connected {
+  margin-top: 1.25rem;
+  padding-top: 1.15rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+.companion-activity-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: .9rem;
+  margin-top: .75rem;
+}
+.companion-subcard {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
+  padding: .95rem 1rem;
+}
+.companion-subcard .companion-top { margin-top: 0; }
+#companion-wallet {
+  padding: .85rem 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 12px;
+  margin: .6rem 0 .85rem;
+}
+.companion-balance {
+  display: block;
+  font-size: 1.85rem;
+  line-height: 1.35;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+.companion-list {
+  display: grid;
+  gap: .6rem;
+  margin: .5rem 0 0;
+}
+.companion-list-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .65rem;
+  padding: .8rem;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.companion-list-row > div { flex: 1; min-width: 0; }
+.companion-list-row p { margin: .25rem 0; }
+.companion-list-row small { color: #93c5fd; }

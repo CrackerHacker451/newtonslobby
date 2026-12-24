@@ -37,13 +37,13 @@
   --shadow-cyan: 0 12px 36px rgba(0, 0, 0, 0.65);
   --shadow-magenta: 0 12px 36px rgba(0, 0, 0, 0.65);
 
-  /* Frost crystal corner SVGs (pinned strictly to outer corners) */
-  --frost-corner-bl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='110' viewBox='0 0 180 110'%3E%3Cg stroke='%23e2eeff' stroke-opacity='0.28' stroke-width='0.8' fill='none'%3E%3Cpath d='M0 110 L32 76 M8 110 L22 86 M22 110 L48 92 M0 96 L24 84 M0 80 L14 72 M32 76 L44 62 M32 76 L58 74 M48 92 L66 94 M14 110 L10 92'/%3E%3C/g%3E%3Cg fill='%23ffffff' fill-opacity='0.45'%3E%3Ccircle cx='18' cy='98' r='1'/%3E%3Ccircle cx='34' cy='102' r='0.8'/%3E%3Ccircle cx='12' cy='86' r='0.9'/%3E%3Ccircle cx='44' cy='84' r='0.7'/%3E%3Ccircle cx='28' cy='70' r='0.8'/%3E%3C/g%3E%3C/svg%3E");
-  --frost-corner-tr: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='110' viewBox='0 0 180 110'%3E%3Cg stroke='%23e2eeff' stroke-opacity='0.3' stroke-width='0.8' fill='none'%3E%3Cpath d='M180 0 L142 36 M180 16 L152 38 M180 34 L156 48 M160 0 L138 22 M142 0 L132 16 M142 36 L120 40 M142 36 L132 58 M164 16 L158 28'/%3E%3C/g%3E%3Cg fill='%23ffffff' fill-opacity='0.45'%3E%3Ccircle cx='162' cy='18' r='1'/%3E%3Ccircle cx='144' cy='10' r='0.8'/%3E%3Ccircle cx='168' cy='32' r='0.9'/%3E%3Ccircle cx='134' cy='28' r='0.7'/%3E%3C/g%3E%3C/svg%3E");
-  --frost-corner-br: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='110' viewBox='0 0 180 110'%3E%3Cg stroke='%23e2eeff' stroke-opacity='0.26' stroke-width='0.8' fill='none'%3E%3Cpath d='M180 110 L146 78 M168 110 L152 88 M152 110 L134 94 M180 92 L156 80 M146 78 L128 82 M146 78 L138 60'/%3E%3C/g%3E%3Cg fill='%23ffffff' fill-opacity='0.4'%3E%3Ccircle cx='164' cy='98' r='1'/%3E%3Ccircle cx='146' cy='102' r='0.7'/%3E%3Ccircle cx='158' cy='82' r='0.8'/%3E%3C/g%3E%3C/svg%3E");
+  /* Subtle frost crystal corner SVGs (pinned strictly to outer corners of signature surfaces) */
+  --frost-corner-bl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='100' viewBox='0 0 160 100'%3E%3Cg stroke='%23e2eeff' stroke-opacity='0.14' stroke-width='0.75' fill='none'%3E%3Cpath d='M0 100 L28 70 M8 100 L20 80 M20 100 L42 84 M0 88 L20 78 M28 70 L38 58 M28 70 L48 68'/%3E%3C/g%3E%3Cg fill='%23ffffff' fill-opacity='0.24'%3E%3Ccircle cx='16' cy='90' r='0.9'/%3E%3Ccircle cx='30' cy='92' r='0.7'/%3E%3Ccircle cx='10' cy='78' r='0.8'/%3E%3C/g%3E%3C/svg%3E");
+  --frost-corner-tr: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='100' viewBox='0 0 160 100'%3E%3Cg stroke='%23e2eeff' stroke-opacity='0.16' stroke-width='0.75' fill='none'%3E%3Cpath d='M160 0 L128 32 M160 14 L138 34 M160 30 L140 42 M144 0 L124 20 M128 32 L110 36 M128 32 L120 50'/%3E%3C/g%3E%3Cg fill='%23ffffff' fill-opacity='0.24'%3E%3Ccircle cx='144' cy='16' r='0.9'/%3E%3Ccircle cx='128' cy='9' r='0.7'/%3E%3Ccircle cx='148' cy='28' r='0.8'/%3E%3C/g%3E%3C/svg%3E");
+  --frost-corner-br: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='100' viewBox='0 0 160 100'%3E%3Cg stroke='%23e2eeff' stroke-opacity='0.14' stroke-width='0.75' fill='none'%3E%3Cpath d='M160 100 L132 72 M150 100 L138 82 M138 100 L122 86 M160 84 L140 74 M132 72 L116 76'/%3E%3C/g%3E%3Cg fill='%23ffffff' fill-opacity='0.22'%3E%3Ccircle cx='146' cy='90' r='0.9'/%3E%3Ccircle cx='130' cy='92' r='0.7'/%3E%3C/g%3E%3C/svg%3E");
 
-  /* Organic snowdrift bank along top edge */
-  --snow-cap-svg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 36' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='snow' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ffffff'/%3E%3Cstop offset='58%25' stop-color='%23e4efff'/%3E%3Cstop offset='100%25' stop-color='%23b6d0f8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0,33 Q18,14 44,18 T98,14 Q134,5 170,15 T234,11 Q272,3 310,13 T386,10 Q424,3 462,13 T538,11 Q576,4 614,14 T688,10 Q726,4 762,15 Q784,14 800,33 L800,36 L0,36 Z' fill='url(%23snow)'/%3E%3C/svg%3E");
+  /* Tapered organic snowdrift bank that blends flush into 20px rounded corners */
+  --snow-cap-svg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 36' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='snow' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ffffff'/%3E%3Cstop offset='60%25' stop-color='%23e4efff'/%3E%3Cstop offset='100%25' stop-color='%23b6d0f8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0,36 C18,36 28,18 54,18 T116,14 Q152,6 188,15 T252,11 Q290,4 328,13 T404,10 Q442,4 480,13 T556,11 Q594,5 632,14 T706,12 Q740,8 764,22 C778,30 788,36 800,36 Z' fill='url(%23snow)'/%3E%3C/svg%3E");
 }
 
 html, body {
@@ -230,9 +230,23 @@ main { flex: 1; }
 }
 
 /* ── Frosted Obsidian Cards + Snowdrift Caps ── */
-.squad-card, .builder-card, .team-hub-card, .vault-card, .news-card, .news-spotlight-card,
-.safety-info-card, .dare-card, .terminal-container, .speedlink-chat-card, .video-controls-bar,
-.arena-banner, .modal-box, .dashboard-hero {
+.squad-card, .builder-card, .team-hub-card, .vault-card, .news-card,
+.safety-info-card, .dare-card, .terminal-container, .speedlink-chat-card, .video-controls-bar {
+  position: relative;
+  border: 1px solid var(--border-glass);
+  border-radius: 20px;
+  background-color: var(--bg-card);
+  background-image:
+    radial-gradient(ellipse at 0% 100%, rgba(219, 234, 254, 0.06), transparent 52%),
+    radial-gradient(ellipse at 100% 0%, rgba(219, 234, 254, 0.08), transparent 52%);
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.news-spotlight-card, .arena-banner, .modal-box, .dashboard-hero {
   position: relative;
   border: 1px solid var(--border-glass);
   border-radius: 20px;
@@ -245,13 +259,13 @@ main { flex: 1; }
     radial-gradient(ellipse at 100% 0%, rgba(219, 234, 254, 0.11), transparent 52%);
   background-repeat: no-repeat;
   background-position: left bottom, right top, right bottom, left bottom, right top;
-  background-size: 165px 100px, 165px 100px, 155px 95px, 100% 100%, 100% 100%;
+  background-size: 150px 92px, 150px 92px, 145px 90px, 100% 100%, 100% 100%;
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
-/* Snowdrift cap resting atop signature panels & prompt bar */
+/* Snowdrift cap resting flush inside rounded corners of signature panels & prompt bar */
 .dashboard-hero::before,
 .news-spotlight-card::before,
 .arena-banner::before,
@@ -259,15 +273,15 @@ main { flex: 1; }
 .modal-box::before {
   content: "";
   position: absolute;
-  left: 16px;
-  right: 16px;
-  top: -16px;
-  height: 18px;
+  left: 20px;
+  right: 20px;
+  top: -13px;
+  height: 15px;
   background-image: var(--snow-cap-svg);
   background-size: 100% 100%;
   background-repeat: no-repeat;
   pointer-events: none;
-  filter: drop-shadow(0 4px 8px rgba(191, 219, 254, 0.28));
+  filter: drop-shadow(0 3px 6px rgba(191, 219, 254, 0.25));
   z-index: 2;
 }
 
@@ -584,7 +598,7 @@ select.campus-input { width: auto; max-width: 100%; }
   flex-wrap: wrap;
 }
 .copilot-prompt-wrap {
-  padding: 1.1rem 1.25rem 1.25rem;
+  padding: 1.55rem 1.25rem 1.25rem;
 }
 .copilot-prompt-box {
   position: relative;
@@ -595,12 +609,12 @@ select.campus-input { width: auto; max-width: 100%; }
     var(--frost-corner-bl),
     var(--frost-corner-tr),
     var(--frost-corner-br),
-    radial-gradient(ellipse at 0% 100%, rgba(219, 234, 254, 0.13), transparent 48%),
-    radial-gradient(ellipse at 100% 0%, rgba(219, 234, 254, 0.16), transparent 48%);
+    radial-gradient(ellipse at 0% 100%, rgba(219, 234, 254, 0.11), transparent 48%),
+    radial-gradient(ellipse at 100% 0%, rgba(219, 234, 254, 0.14), transparent 48%);
   background-repeat: no-repeat;
   background-position: left bottom, right top, right bottom, left bottom, right top;
-  background-size: 165px 100px, 165px 100px, 155px 95px, 100% 100%, 100% 100%;
-  padding: .95rem 1.1rem .8rem;
+  background-size: 145px 88px, 145px 88px, 140px 85px, 100% 100%, 100% 100%;
+  padding: .95rem 1.15rem .85rem;
   box-shadow: 0 14px 36px rgba(0, 0, 0, 0.75);
 }
 .copilot-prompt-box .term-input-field {
@@ -631,17 +645,19 @@ select.campus-input { width: auto; max-width: 100%; }
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   border-radius: 9999px;
-  border: 1px solid transparent;
-  background: transparent;
-  color: #d1d5db;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.06);
+  color: #f3f4f6;
+  font-size: 1.05rem;
   cursor: pointer;
-  transition: background 0.18s ease, color 0.18s ease;
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
 }
 .prompt-icon-btn:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.25);
   color: #ffffff;
 }
 .prompt-model-pill {
@@ -680,6 +696,13 @@ select.campus-input { width: auto; max-width: 100%; }
 
 /* ── SpeedLink ── */
 .speedlink-chat-card, .video-controls-bar { padding: 1rem; }
+.video-controls-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: .65rem;
+}
 .chat-heading { padding: .35rem .5rem .75rem; font-weight: 650; color: #f8fafc; }
 .chat-messages-box { background: rgba(8, 11, 17, 0.7); border-radius: 12px; }
 .chat-bubble.peer { background: rgba(255, 255, 255, 0.07); color: #e5e7eb; }
@@ -689,28 +712,63 @@ select.campus-input { width: auto; max-width: 100%; }
   border: 1px solid rgba(255, 255, 255, 0.14);
   color: #f8fafc;
   border-radius: 9999px;
+  min-width: 0;
 }
 .vid-ctrl-btn {
   background: rgba(255, 255, 255, 0.08);
   color: #f8fafc;
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  min-width: 44px;
+  min-height: 44px;
+  white-space: nowrap;
+  flex: 0 0 auto;
 }
-.vid-ctrl-btn:disabled { opacity: .45; cursor: default; }
+.vid-ctrl-next, #btn-screen-share {
+  width: auto !important;
+  padding: 0 1rem !important;
+  border-radius: 9999px !important;
+}
+.vid-ctrl-btn:disabled {
+  opacity: .72;
+  color: #cbd5e1;
+  border-color: rgba(255, 255, 255, 0.14);
+  cursor: default;
+}
 .video-tile {
   border-radius: 18px;
   background: #0a0e15;
   border: 1px solid rgba(255, 255, 255, 0.14);
   box-shadow: none;
+  min-height: 260px;
+  padding: 1.25rem 1rem 3.25rem;
 }
 .video-tile video { position: absolute; inset: 0; }
-.video-tile-fallback { position: relative; padding: .8rem; text-align: center; }
+.video-tile-fallback { position: relative; padding: .5rem .8rem; text-align: center; }
 .video-tile-fallback, .video-overlay-info { color: #f1f5f9; }
-.video-overlay-info { background: rgba(5, 7, 11, 0.78); }
+.video-overlay-info {
+  background: rgba(5, 7, 11, 0.85);
+  bottom: 10px;
+  left: 12px;
+}
 .reactions-bar {
   background: rgba(16, 20, 28, 0.84);
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 9999px;
+  padding: .45rem .8rem;
 }
+.reaction-btn {
+  opacity: 1 !important;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  width: 42px;
+  height: 42px;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+}
+.reaction-btn:hover { background: rgba(255, 255, 255, 0.14); }
 .video-tile #remote-partner-college { color: #93c5fd !important; }
 
 /* ── Footer ── */
@@ -771,29 +829,40 @@ body.modal-open { overflow: hidden; }
   outline: 2px solid #93c5fd !important;
   outline-offset: 2px;
 }
-.tab-section :where(h1, h2)[tabindex="-1"]:focus:not(:focus-visible) {
+.tab-section :where(h1, h2)[tabindex="-1"]:focus,
+.tab-section :where(h1, h2)[tabindex="-1"]:focus-visible {
   outline: none !important;
 }
 .nav-tabs a:focus-visible { outline-offset: -3px; }
 .copilot-prompt-box .term-input-field:focus-visible { outline: none !important; }
+.safety-cards-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
 @media (max-width: 760px) {
   .dashboard-hero { grid-template-columns: 1fr; gap: 1.35rem; }
+  .safety-cards-grid { grid-template-columns: 1fr; }
   .desktop-break { display: none; }
   .dashboard-intro h1 { max-width: 13ch; text-wrap: wrap; }
   .tab-section { padding-bottom: 3rem; }
   .footer-content { text-align: left; }
   .footer-links-row { justify-content: flex-start; }
+  .nav-tabs {
+    -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 26px), transparent 100%);
+    mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 26px), transparent 100%);
+    padding-right: 1.75rem;
+  }
   input, select, textarea { font-size: 16px !important; }
 }
 
-@media (max-width: 420px) {
-  .header-row { min-height: 60px; gap: .35rem; }
-  .brand-title { font-size: clamp(1.04rem, 5vw, 1.3rem); }
-  .nav-brand { gap: .4rem; }
-  .brand-mark { flex-basis: 30px; height: 30px; }
-  .nav-actions { gap: .3rem; }
-  .navbar .nav-auth-btn { padding-inline: .6rem; }
+@media (max-width: 520px) {
+  .header-row { min-height: 58px; gap: .35rem; padding-inline: .85rem; }
+  .brand-title { font-size: 1.02rem; }
+  .nav-brand { gap: .4rem; min-width: 0; }
+  .brand-mark { flex-basis: 28px; height: 28px; font-size: 1.2rem; border-radius: 8px; }
+  .nav-actions, .nav-auth-container { gap: .3rem; }
+  .navbar .nav-auth-btn { padding: .34rem .58rem; font-size: .75rem; min-height: 36px; max-width: 6.8rem; }
+  .navbar .nav-google-btn span { display: none; }
+  .navbar .nav-google-btn { padding: .34rem .55rem; }
+  .navbar .nav-corner-menu-btn { min-width: 36px; height: 36px; font-size: 1.15rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

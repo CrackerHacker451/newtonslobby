@@ -3870,6 +3870,7 @@
               <div class="avatar-circle" style="background: rgba(147, 197, 253, 0.14); border: 1px solid rgba(147, 197, 253, 0.3);" id="remote-avatar">👤</div>
               <div style="font-size: 0.98rem; font-weight: 700; color: #fff;" id="remote-partner-name">No user online</div>
               <div style="font-size: 0.8rem; color: var(--c-cyan);" id="remote-partner-college">No active user is online right now</div>
+              <button type="button" id="btn-speed-play-remote" class="dashboard-btn dashboard-btn-primary" onclick="playRemoteSpeedVideo()" style="display:none;" hidden>Play remote video/audio</button>
               <button type="button" id="btn-speed-signin" class="dashboard-btn dashboard-btn-primary" style="margin-top:0.25rem;" onclick="openAuthModal('signin', () => enterSpeedLinkRoom())" hidden>Sign in to go live</button>
             </div>
             <div class="video-overlay-info" id="remote-status-badge" style="z-index: 3;">
@@ -5364,6 +5365,7 @@
     let activePartner = null;
     let remoteMediaStream = null;
     let remoteVideoHasFrames = false;
+    let remotePlaybackBlocked = false;
     let partnerVideoReported = null;
     let peerConnection = null;
     let audioSender = null;
@@ -5429,6 +5431,46 @@
       }
     }
 
+    // The offerer owns the media sections. The answerer MUST attach
+    // tracks to the transceivers associated with the received offer.
+    // Pre-adding transceivers on both sides can leave the answerer's
+    // local tracks on unassociated m-lines, producing one-way video.
+    async function attachSpeedCallSenders(pc, role) {
+      const transceiverFor = kind => {
+        if (role === 'caller') return pc.addTransceiver(kind, { direction: 'sendrecv' });
+        const transceiver = pc.getTransceivers().find(t => t.mid !== null && t.receiver.track.kind === kind);
+        if (!transceiver) throw new Error('Remote offer is missing ' + kind + ' media');
+        transceiver.direction = 'sendrecv';
+        return transceiver;
+      };
+      const audio = transceiverFor('audio').sender;
+      const video = transceiverFor('video').sender;
+      if (peerConnection !== pc) return;
+      audioSender = audio;
+      videoSender = video;
+      const at = getActiveAudioTrack();
+      const vt = getActiveVideoTrack();
+      await Promise.all([
+        audio.replaceTrack(at && at.enabled ? at : null),
+        video.replaceTrack(vt && vt.enabled ? vt : null)
+      ]);
+    }
+
+    async function playRemoteSpeedVideo() {
+      const remoteVideo = document.getElementById('remote-video');
+      const stream = remoteVideo?.srcObject;
+      if (!stream) return;
+      try {
+        await remoteVideo.play();
+        if (remoteVideo.srcObject !== stream) return;
+        remotePlaybackBlocked = false;
+      } catch (err) {
+        if (remoteVideo.srcObject !== stream) return;
+        remotePlaybackBlocked = err?.name === 'NotAllowedError';
+      }
+      renderRemotePeerState();
+    }
+
     function renderRemotePeerState() {
       const remoteVideo = document.getElementById('remote-video');
       const fallback = document.getElementById('remote-fallback');
@@ -5444,11 +5486,19 @@
       const signInBtn = document.getElementById('btn-speed-signin');
 
       const inCall = speedState === 'connected' || speedState === 'connecting';
-      if (remoteVideo && remoteVideo.videoWidth > 0) remoteVideoHasFrames = true;
-      const showLiveVideo = speedState === 'connected' && partnerVideoReported !== false && (remoteVideoHasFrames || partnerVideoReported === true);
+      const remoteTrack = remoteMediaStream?.getVideoTracks().find(t => t.readyState === 'live' && !t.muted);
+      const showLiveVideo = inCall && partnerVideoReported !== false && Boolean(
+        remoteTrack && remoteVideoHasFrames && remoteVideo?.videoWidth > 0 && !remoteVideo.paused
+      );
+      const playBtn = document.getElementById('btn-speed-play-remote');
+      if (playBtn) {
+        playBtn.hidden = !inCall || !remotePlaybackBlocked;
+        playBtn.style.display = playBtn.hidden ? 'none' : '';
+      }
 
       if (remoteVideo) {
-        remoteVideo.style.display = showLiveVideo ? 'block' : 'none';
+        remoteVideo.style.display = inCall ? 'block' : 'none';
+        remoteVideo.style.opacity = showLiveVideo ? '1' : '0';
         if (!inCall && remoteVideo.srcObject) remoteVideo.srcObject = null;
       }
       if (fallback) {
@@ -5464,12 +5514,14 @@
         if (colEl) {
           colEl.textContent = speedState === 'connecting'
             ? `${activePartner.college || 'Campus Builder'} • Connecting video…`
-            : `${activePartner.college || 'Campus Builder'} • Connected (Camera off)`;
+            : `${activePartner.college || 'Campus Builder'} • ${remotePlaybackBlocked ? 'Tap to play' : partnerVideoReported === false ? 'Camera off' : showLiveVideo ? 'Video connected' : 'Waiting for remote video…'}`;
         }
         if (badgeEl) {
           badgeEl.innerHTML = speedState === 'connecting'
             ? `<span>Connecting • ${esc(activePartner.name || 'Peer')}</span>`
-            : `<span style="color:var(--c-lime);">● Live • ${esc(activePartner.name || 'Peer')}</span>`;
+            : showLiveVideo
+              ? `<span style="color:var(--c-lime);">● Live • ${esc(activePartner.name || 'Peer')}</span>`
+              : `<span>${partnerVideoReported === false ? 'Camera off' : 'Connected • Video pending'} • ${esc(activePartner.name || 'Peer')}</span>`;
         }
       } else {
         if (avatarEl) avatarEl.textContent = onlineOthersCount > 0 ? '🌐' : '👤';
@@ -5681,6 +5733,7 @@
       videoSender = null;
       remoteMediaStream = null;
       remoteVideoHasFrames = false;
+      remotePlaybackBlocked = false;
       partnerVideoReported = null;
       pendingRemoteCandidates = [];
       seenCandidateIds = new Set();
@@ -5691,7 +5744,13 @@
       lastRenderedChatCount = -1;
 
       const remoteVideo = document.getElementById('remote-video');
-      if (remoteVideo) remoteVideo.srcObject = null;
+      if (remoteVideo) {
+        remoteVideo.onloadeddata = null;
+        remoteVideo.onplaying = null;
+        remoteVideo.onresize = null;
+        remoteVideo.onpause = null;
+        remoteVideo.srcObject = null;
+      }
     }
 
     function flushPendingCandidates() {
@@ -5728,7 +5787,7 @@
       if (remoteVideo) {
         remoteVideo.srcObject = remoteMediaStream;
         const markFramesReady = () => {
-          if (remoteVideo.videoWidth > 0) {
+          if (peerConnection === pc && remoteVideo.videoWidth > 0 && remoteVideo.readyState >= 2) {
             remoteVideoHasFrames = true;
             renderRemotePeerState();
           }
@@ -5736,9 +5795,11 @@
         remoteVideo.onloadeddata = markFramesReady;
         remoteVideo.onplaying = markFramesReady;
         remoteVideo.onresize = markFramesReady;
+        remoteVideo.onpause = () => { if (peerConnection === pc) renderRemotePeerState(); };
       }
 
       pc.ontrack = event => {
+        if (peerConnection !== pc) return;
         if (!remoteMediaStream) remoteMediaStream = new MediaStream();
         if (!remoteMediaStream.getTracks().some(t => t.id === event.track.id)) {
           remoteMediaStream.addTrack(event.track);
@@ -5748,32 +5809,28 @@
         }
         if (event.track.kind === 'video') {
           event.track.onunmute = () => {
-            remoteVideoHasFrames = true;
+            if (peerConnection !== pc) return;
+            playRemoteSpeedVideo();
             renderRemotePeerState();
           };
           event.track.onmute = () => {
-            remoteVideoHasFrames = false;
+            if (peerConnection !== pc) return;
             renderRemotePeerState();
           };
-          if (!event.track.muted) {
-            remoteVideoHasFrames = true;
-            renderRemotePeerState();
-          }
+          event.track.onended = () => { if (peerConnection === pc) renderRemotePeerState(); };
         }
-        remoteVideo?.play?.().catch(() => {});
+        playRemoteSpeedVideo();
       };
 
-      const activeAudio = getActiveAudioTrack();
-      const activeVideo = getActiveVideoTrack();
-      const audioTransceiver = pc.addTransceiver('audio', { direction: 'sendrecv' });
-      const videoTransceiver = pc.addTransceiver('video', { direction: 'sendrecv' });
-      audioSender = audioTransceiver.sender;
-      videoSender = videoTransceiver.sender;
-      if (activeAudio && activeAudio.enabled) {
-        await audioSender.replaceTrack(activeAudio).catch(() => {});
-      }
-      if (activeVideo && activeVideo.enabled) {
-        await videoSender.replaceTrack(activeVideo).catch(() => {});
+      if (role === 'caller') {
+        try {
+          await attachSpeedCallSenders(pc, role);
+        } catch (err) {
+          console.warn('WebRTC local track setup failed:', err);
+          if (peerConnection === pc) handlePartnerDisconnected('Could not attach camera/microphone. Try another match.');
+          return;
+        }
+        if (peerConnection !== pc) return;
       }
 
       const localCandCol = role === 'caller' ? 'callerCandidates' : 'calleeCandidates';
@@ -5799,7 +5856,7 @@
 
       pc.oniceconnectionstatechange = () => {
         if (peerConnection !== pc) return;
-        if (pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed') {
+        if (!pc.connectionState && (pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed')) {
           speedState = 'connected';
           renderRemotePeerState();
         }
@@ -5854,24 +5911,28 @@
           if (role === 'caller' && callData.answer && !answerHandled && !pc.currentRemoteDescription) {
             answerHandled = true;
             await pc.setRemoteDescription(new RTCSessionDescription(callData.answer));
+            if (peerConnection !== pc) return;
             flushPendingCandidates();
-            speedState = 'connected';
             renderRemotePeerState();
           } else if (role === 'callee' && callData.offer && !offerHandled && !pc.currentRemoteDescription) {
             offerHandled = true;
             await pc.setRemoteDescription(new RTCSessionDescription(callData.offer));
+            if (peerConnection !== pc) return;
             flushPendingCandidates();
+            await attachSpeedCallSenders(pc, role);
+            if (peerConnection !== pc) return;
             const answer = await pc.createAnswer();
             await pc.setLocalDescription(answer);
+            if (peerConnection !== pc) return;
             await campus.speedlink.updateCall(callId, {
               answer: { type: answer.type, sdp: answer.sdp },
               calleeVideo: isLocalVideoEnabled()
             });
-            speedState = 'connected';
             renderRemotePeerState();
           }
         } catch (err) {
           console.warn('WebRTC signaling step error:', err);
+          if (peerConnection === pc) handlePartnerDisconnected('Could not negotiate the call. Try another match.');
         }
       });
 
@@ -5879,12 +5940,14 @@
         try {
           const offer = await pc.createOffer();
           await pc.setLocalDescription(offer);
+          if (peerConnection !== pc) return;
           await campus.speedlink.updateCall(callId, {
             offer: { type: offer.type, sdp: offer.sdp },
             callerVideo: isLocalVideoEnabled()
           });
         } catch (err) {
           console.warn('WebRTC offer creation failed:', err);
+          if (peerConnection === pc) handlePartnerDisconnected('Could not start the call. Try another match.');
         }
       }
     }

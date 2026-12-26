@@ -5180,19 +5180,28 @@
           ? `Download .${esc(ext)}`
           : (ext && ext !== 'pdf' ? `Download .${esc(ext)}` : 'Download PDF');
         const snippetSource = item.codeText || item.codeSnippet || '';
-        const snippet = snippetSource
-          ? `<pre class="vault-code-snippet">${esc(snippetSource.split(/\r?\n/).slice(0, 4).join('\n'))}</pre>`
+        const snippetLines = snippetSource
+          ? snippetSource.split(/\r?\n/).filter(line => line.trim().length > 0).slice(0, 4)
+          : [];
+        const snippet = snippetLines.length
+          ? `<pre class="vault-code-snippet">${esc(snippetLines.join('\n'))}</pre>`
           : '';
+        const cloudBadge = item.fromFirestore
+          ? `<span class="vault-cloud-badge" title="Saved in shared database"><span class="vault-cloud-dot" aria-hidden="true"></span>Synced</span>`
+          : '';
+        const sizeInfo = item.sizeLabel ? ` · ${esc(item.sizeLabel)}` : '';
         return `
         <article class="vault-card">
-          <div class="vault-card-header">
-            <div>
-              <h3 class="vault-file-title">${esc(item.title)}${extBadge}</h3>
-              <p class="results-summary">By ${esc(item.author)}${item.fromFirestore ? ' · Shared DB' : ''}</p>
+          <div class="vault-card-top">
+            <div class="vault-card-badges">
+              <span class="vault-ttl-tag">${esc(VAULT_CATEGORIES[item.category] || item.category)}</span>
+              ${extBadge}
             </div>
-            <span class="vault-ttl-tag">${esc(VAULT_CATEGORIES[item.category] || item.category)}</span>
+            ${cloudBadge}
           </div>
-          <p class="vault-description">${esc(item.previewText)}</p>
+          <h3 class="vault-file-title" title="${esc(item.title)}">${esc(item.title)}</h3>
+          <p class="vault-author-line">By ${esc(item.author)}${sizeInfo}</p>
+          <p class="vault-description${snippet ? ' has-snippet' : ''}">${esc(item.previewText)}</p>
           ${snippet}
           <div class="vault-card-actions">
             <button type="button" class="dashboard-btn" data-preview-doc="${esc(item.id)}">Preview</button>

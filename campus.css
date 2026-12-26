@@ -413,7 +413,16 @@ main { flex: 1; }
 }
 .card-kicker { color: #93c5fd; font-size: .78rem; font-weight: 650; }
 .squad-desc, .team-description, .vault-description { color: #a1a9b8; font-size: .9rem; line-height: 1.55; }
-.squad-desc, .vault-description { flex: 1; }
+.squad-desc { flex: 1; }
+.vault-description {
+  margin: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  flex: 0 0 auto;
+}
+.vault-description.has-snippet { -webkit-line-clamp: 2; }
 .squad-actions-row, .team-card-footer {
   display: flex;
   flex-wrap: wrap;
@@ -477,9 +486,72 @@ main { flex: 1; }
   border-color: #ffffff;
   box-shadow: 0 2px 12px rgba(255, 255, 255, 0.15);
 }
-.results-summary { margin: 0 0 .8rem; font-size: .85rem; color: #9ca3af; }
-.vault-card-header .results-summary { margin: .3rem 0 0; }
-.vault-grid .vault-card-actions { margin-top: 1rem; }
+.results-summary { margin: 0 0 .9rem; font-size: .85rem; color: #9ca3af; }
+.vault-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+}
+.vault-card-badges {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .4rem;
+  min-width: 0;
+}
+.vault-cloud-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  padding: .2rem .55rem;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.28);
+  color: #6ee7b7;
+  font-size: .7rem;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.vault-cloud-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #10b981;
+  box-shadow: 0 0 8px #10b981;
+}
+.vault-card .vault-file-title {
+  margin: .1rem 0 0;
+  font-size: 1.08rem;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.vault-author-line {
+  margin: -.4rem 0 0;
+  font-size: .8rem;
+  color: #94a3b8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.vault-grid .vault-card-actions {
+  margin-top: auto;
+  padding-top: .8rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  gap: .6rem;
+}
+.vault-grid .vault-card-actions .dashboard-btn {
+  min-height: 40px;
+  padding: .48rem .95rem;
+}
+.vault-grid .vault-card-actions .dashboard-btn-primary {
+  flex: 1;
+}
 .empty-results {
   grid-column: 1 / -1;
   padding: 2rem 1rem;
@@ -926,27 +998,36 @@ body.modal-open { overflow: hidden; }
 .vault-ext-badge {
   display: inline-flex;
   align-items: center;
-  padding: .18rem .5rem;
+  padding: .18rem .52rem;
   border-radius: 999px;
   background: rgba(147, 197, 253, 0.14);
-  border: 1px solid rgba(147, 197, 253, 0.28);
+  border: 1px solid rgba(147, 197, 253, 0.3);
   color: #93c5fd;
-  font: 700 .7rem/1.2 var(--font-mono, ui-monospace, monospace);
+  font: 700 .68rem/1.2 var(--font-mono, ui-monospace, monospace);
   text-transform: uppercase;
-  margin-left: .4rem;
+  white-space: nowrap;
 }
 .vault-code-snippet {
-  margin: .35rem 0 0;
-  padding: .65rem .8rem;
+  margin: 0;
+  padding: .65rem .85rem;
   border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(5, 8, 13, 0.85);
+  border: 1px solid rgba(147, 197, 253, 0.16);
+  background: rgba(5, 8, 13, 0.88);
   color: #dbeafe;
-  font: 500 .78rem/1.45 var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font: 500 .78rem/1.48 var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
   overflow: hidden;
-  max-height: 6.2rem;
+  max-height: 5.5rem;
   white-space: pre;
   text-overflow: ellipsis;
+}
+.pdf-summary {
+  margin: 0;
+  padding: 1.25rem;
+  color: #e2e8f0;
+  font-size: .95rem;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-y: auto;
 }
 .code-viewer-pre {
   margin: 0;

@@ -3534,12 +3534,47 @@
   </style>
   <link rel="stylesheet" href="campus.css">
 </head>
-<body>
+<body class="spidey-frost-mode">
 
   <canvas id="snowfall-canvas" aria-hidden="true"></canvas>
 
   <!-- Cyber Toast Notification Container -->
   <div id="toast-container" role="status" aria-live="polite"></div>
+
+  <!-- Santa Spider-Man Frost Guardian Widget -->
+  <button type="button" id="santa-spiderman-widget" class="santa-spidey-fab" onclick="toggleSpideyFreeze()" aria-pressed="false" title="Santa Spider-Man — Click to cast Deep Freeze &amp; frozen spiders">
+    <svg class="santa-spidey-avatar" viewBox="0 0 64 64" aria-hidden="true">
+      <line x1="32" y1="0" x2="32" y2="8" stroke="#bae6fd" stroke-width="1.5" stroke-dasharray="2 2"/>
+      <!-- Santa coat shoulders -->
+      <path d="M16 56 C16 42 22 36 32 36 C42 36 48 42 48 56 Z" fill="#dc2626" stroke="#7f1d1d" stroke-width="1.2"/>
+      <!-- White fur trim & belt -->
+      <path d="M20 40 Q32 45 44 40" fill="none" stroke="#f8fafc" stroke-width="4" stroke-linecap="round"/>
+      <rect x="29" y="42" width="6" height="14" rx="2" fill="#f8fafc"/>
+      <rect x="18" y="49" width="28" height="3.5" rx="1.5" fill="#111827"/>
+      <rect x="29" y="48.5" width="6" height="4.5" rx="1" fill="#fbbf24"/>
+      <!-- Spidey mask head -->
+      <ellipse cx="32" cy="27" rx="11" ry="12" fill="#ef4444" stroke="#7f1d1d" stroke-width="1.2"/>
+      <!-- Web lines on mask -->
+      <g stroke="#450a0a" stroke-width="0.8" fill="none" opacity="0.65">
+        <path d="M32 15 L32 39 M21 27 L43 27 M24 19 L40 35 M40 19 L24 35"/>
+      </g>
+      <!-- Classic angled white Spidey eyes -->
+      <path d="M24 25 Q27 23 30 27 Q26 29 24 25 Z" fill="#ffffff" stroke="#0f172a" stroke-width="1.1"/>
+      <path d="M40 25 Q37 23 34 27 Q38 29 40 25 Z" fill="#ffffff" stroke="#0f172a" stroke-width="1.1"/>
+      <!-- Santa hat -->
+      <path d="M20 19 C22 8 36 5 46 13 C42 15 39 18 42 19 Z" fill="#dc2626" stroke="#7f1d1d" stroke-width="1"/>
+      <rect x="19" y="16.5" width="26" height="5" rx="2.5" fill="#f8fafc"/>
+      <circle cx="47" cy="14" r="3.4" fill="#f8fafc"/>
+      <!-- Ice web shooting hand & crystal spider -->
+      <circle cx="53" cy="36" r="4.2" fill="#2563eb" stroke="#1e3a8a" stroke-width="1"/>
+      <path d="M53 32 L58 22 M54 34 L62 27" stroke="#bae6fd" stroke-width="1.4" stroke-linecap="round"/>
+      <circle cx="58" cy="21" r="2.2" fill="#e0f2fe"/>
+    </svg>
+    <span class="santa-spidey-meta">
+      <span class="santa-spidey-title">Santa Spidey</span>
+      <span class="santa-spidey-sub" id="santa-spidey-label">Spiders Frost ON</span>
+    </span>
+  </button>
 
   <div class="app-wrapper">
     <!-- ══════════════════════════════════════════════════════════════════════
@@ -6672,7 +6707,7 @@
     "mode": "Online (Global University Network)",
     "regStatus": "open",
     "prizePool": "$25,000 in UniCoins + 0G AI Private Compute Grants",
-    "deadline": "2026-12-28",
+    "deadline": "2027-01-15",
     "tier": "CAMPUS OS & AI TRUST LAYER SPRINT",
     "featured": false,
     "summary": "Build intelligent, sovereign student software: verifiable WebRTC speed networking, study credit vaults, campus peer verification, and agentic AI tutors.",
@@ -7866,6 +7901,242 @@
         "desc": "Implements passkey signers and gas-sponsored transaction flows."
       }
     ]
+  },
+  {
+    "id": "nex-verse-2027",
+    "title": "NEX VERSE 2027 (MLH Hack Days)",
+    "headline": "Rapid AI & Gemini Prototyping Sprint at IEM Salt Lake",
+    "organizer": "Major League Hacking (MLH) & IEM Kolkata",
+    "category": "ai",
+    "region": "india",
+    "mode": "In-Person (Kolkata, India)",
+    "regStatus": "open",
+    "prizePool": "MLH Season Prizes, Cloud Credits & Swag",
+    "deadline": "2027-01-09",
+    "tier": "OFFICIAL MLH HACK DAYS EVENT",
+    "featured": false,
+    "summary": "Hosted January 9, 2027 at IEM Salt Lake, Kolkata, NEX VERSE brings student builders together for rapid prototyping and applied AI integration with Gemini APIs.",
+    "portalUrl": "https://mlh.io",
+    "techStack": ["Gemini API", "Python", "React", "Firebase", "Node.js"],
+    "tracks": [
+      "Applied Generative AI & Campus Assistants",
+      "Full-Stack Rapid Prototypes"
+    ],
+    "rubric": {
+      "velocity": "Working demo built and shipped within the Hack Day sprint",
+      "usefulness": "Clear problem fit for student workflows"
+    },
+    "archetypes": [
+      { "title": "Role 1: AI & Frontend Prototyper", "desc": "Ships fast LLM-powered user flows and polished UI." }
+    ]
+  },
+  {
+    "id": "defy-27-web3",
+    "title": "DeFy '27 — Build Beyond Boundaries",
+    "headline": "Decentralized Web3, Privacy & Next-Gen Consumer Protocols",
+    "organizer": "VIT Chennai & Web3 Community",
+    "category": "web3",
+    "region": "india",
+    "mode": "Hybrid / In-Person (Kovilancheri, India)",
+    "regStatus": "open",
+    "prizePool": "\u20b9100,000 INR Prize Pool + Ecosystem Grants",
+    "deadline": "2027-01-10",
+    "tier": "FEATURED INDIAN WEB3 STUDENT HACKATHON",
+    "featured": false,
+    "summary": "Running January 8\u201310, 2027, DeFy '27 challenges builders across DeFi, zero-knowledge identity, and decentralized consumer tooling.",
+    "portalUrl": "https://devpost.com/hackathons",
+    "techStack": ["Solidity", "Next.js", "TypeScript", "Polygon / Base", "Ethers.js"],
+    "tracks": [
+      "DeFi & Programmable Payments",
+      "ZK Identity & Decentralized Apps"
+    ],
+    "rubric": {
+      "contractSafety": "Clean deployed testnet contracts and transparent logic",
+      "ux": "Smooth wallet onboarding and real-time transaction feedback"
+    },
+    "archetypes": [
+      { "title": "Role 1: Solidity & dApp Engineer", "desc": "Deploys verified contracts and connects Web3 frontend hooks." }
+    ]
+  },
+  {
+    "id": "hack-nexus-2027",
+    "title": "Hack Nexus 2027",
+    "headline": "Offline Student Innovation & Full-Stack Buildathon",
+    "organizer": "Hack Nexus Community / Devfolio",
+    "category": "fullstack",
+    "region": "india",
+    "mode": "In-Person (India)",
+    "regStatus": "open",
+    "prizePool": "Partner Cash Bounties + Devfolio Verified Merch",
+    "deadline": "2027-01-24",
+    "tier": "FEATURED CAMPUS BUILDATHON",
+    "featured": false,
+    "summary": "Starting January 24, 2027 offline via Devfolio, uniting student hackers around AI productivity, cloud systems, and campus software.",
+    "portalUrl": "https://devfolio.co/hackathons",
+    "techStack": ["React", "FastAPI", "PostgreSQL", "Tailwind", "Docker"],
+    "tracks": ["Full-Stack Campus SaaS", "AI Workflow Automation"],
+    "rubric": { "execution": "End-to-end deployed prototype with live database persistence" },
+    "archetypes": [{ "title": "Role 1: Full-Stack Product Builder", "desc": "Owns UI, API endpoints, and deployment." }]
+  },
+  {
+    "id": "makeathon-9-2027",
+    "title": "Makeathon 9.0",
+    "headline": "Hardware, Embedded IoT & Full-Stack Engineering Sprint",
+    "organizer": "Makeathon Organizing Team / Devfolio",
+    "category": "hardware",
+    "region": "india",
+    "mode": "In-Person (India)",
+    "regStatus": "open",
+    "prizePool": "Hardware Grants, Cash Prizes & Sponsor Bounties",
+    "deadline": "2027-01-30",
+    "tier": "PREMIER HARDWARE & IOT MAKEATHON",
+    "featured": false,
+    "summary": "Launching January 30, 2027 offline on Devfolio, challenging student engineers across robotics, smart sensors, and edge AI prototypes.",
+    "portalUrl": "https://devfolio.co/hackathons",
+    "techStack": ["ESP32", "Python", "C++", "MQTT", "TinyML"],
+    "tracks": ["Robotics & Smart Campus Hardware", "Edge AI & Telemetry"],
+    "rubric": { "hardwareDemo": "Live working sensor/actuator build with dashboard" },
+    "archetypes": [{ "title": "Role 1: Embedded & Edge AI Engineer", "desc": "Wires hardware telemetry to real-time web controls." }]
+  },
+  {
+    "id": "hacktu-8-thapar-2027",
+    "title": "HackTU 8.0 — Thapar Institute",
+    "headline": "Patiala's Flagship Annual Student Hackathon (Feb 6\u20137, 2027)",
+    "organizer": "CCS Thapar Institute / Devfolio",
+    "category": "ai",
+    "region": "india",
+    "mode": "In-Person (Patiala, India)",
+    "regStatus": "open",
+    "prizePool": "Cash Pool + Internship Interviews & Cloud Credits",
+    "deadline": "2027-02-07",
+    "tier": "TIER-1 UNIVERSITY FLAGSHIP HACKATHON",
+    "featured": false,
+    "summary": "Held February 6\u20137, 2027 at Thapar Institute of Engineering & Technology, gathering top campus teams for a 24-hour AI, Web3, and FinTech sprint.",
+    "portalUrl": "https://devfolio.co/hackathons",
+    "techStack": ["PyTorch", "Next.js", "TypeScript", "Firebase", "Solidity"],
+    "tracks": ["Applied AI & Agents", "FinTech & Open Innovation"],
+    "rubric": { "innovation": "Novel technical approach backed by live demo" },
+    "archetypes": [{ "title": "Role 1: ML & Systems Lead", "desc": "Designs inference backend and real-time UX." }]
+  },
+  {
+    "id": "developerweek-2027",
+    "title": "DeveloperWeek 2027 Hackathon",
+    "headline": "Enterprise AI, Cloud APIs & Developer Tooling Challenge",
+    "organizer": "DeveloperWeek / Devpost",
+    "category": "fullstack",
+    "region": "global",
+    "mode": "Hybrid (Santa Clara, CA + Online)",
+    "regStatus": "open",
+    "prizePool": "$13,000+ Cash & Sponsor Bounties",
+    "deadline": "2027-02-11",
+    "tier": "GLOBAL ENTERPRISE DEVELOPER HACKATHON",
+    "featured": false,
+    "summary": "Online build runs January 25\u2013February 11, 2027 alongside the Santa Clara in-person sprint (Feb 9\u201311), featuring corporate API bounties across AI and dev tools.",
+    "portalUrl": "https://devpost.com/hackathons",
+    "techStack": ["TypeScript", "Python", "REST / GraphQL", "Docker", "Kubernetes"],
+    "tracks": ["AI Developer Workflows", "Cloud Infrastructure & APIs"],
+    "rubric": { "apiIntegration": "Clean sponsor API usage and production reliability" },
+    "archetypes": [{ "title": "Role 1: API & Cloud Integration Engineer", "desc": "Connects sponsor SDKs into scalable production apps." }]
+  },
+  {
+    "id": "treehacks-2027",
+    "title": "TreeHacks 2027 — Stanford University",
+    "headline": "Stanford's Flagship 36-Hour Global Student Hackathon",
+    "organizer": "TreeHacks Stanford",
+    "category": "ai",
+    "region": "global",
+    "mode": "In-Person (Stanford, CA)",
+    "regStatus": "open",
+    "prizePool": "$100,000+ Prizes, Travel Grants & Founder Mentorship",
+    "deadline": "2027-02-14",
+    "tier": "TIER-1 GLOBAL UNIVERSITY HACKATHON",
+    "featured": true,
+    "summary": "Taking place February 12\u201314, 2027 at Stanford University, bringing student builders worldwide together across AI, healthcare, climate, and frontier systems.",
+    "portalUrl": "https://www.treehacks.com",
+    "techStack": ["PyTorch", "Next.js", "TypeScript", "WebRTC", "Rust"],
+    "tracks": ["Frontier AI & Reasoning", "Health, Climate & Civic Impact", "Security & Privacy"],
+    "rubric": { "ambition": "Bold technical execution with compelling live demo" },
+    "archetypes": [{ "title": "Role 1: Full-Stack AI Builder", "desc": "Ships interactive model demos with clean systems design." }]
+  },
+  {
+    "id": "atm-agentic-payments-2027",
+    "title": "ATM: Agents, Trust & Money 2.0",
+    "headline": "Autonomous AI Agents, Crypto Wallets & Verifiable Payments",
+    "organizer": "ATM Toronto / Devpost",
+    "category": "web3",
+    "region": "global",
+    "mode": "In-Person & Hybrid (Toronto, Canada)",
+    "regStatus": "open",
+    "prizePool": "CAD $2,223+ Bounties & Ecosystem Support",
+    "deadline": "2027-02-28",
+    "tier": "SPECIALIZED AGENTIC COMMERCE HACKATHON",
+    "featured": false,
+    "summary": "Running February 21\u201328, 2027, exploring autonomous AI agents holding wallets, executing programmatic payments, and settling trustlessly.",
+    "portalUrl": "https://devpost.com/hackathons",
+    "techStack": ["TypeScript", "Solidity", "Coinbase AgentKit", "LangGraph", "Base"],
+    "tracks": ["Agentic Wallets & x402 Payments", "Verifiable Agent Identity"],
+    "rubric": { "trustModel": "Safe spending guardrails and auditable agent execution" },
+    "archetypes": [{ "title": "Role 1: Agent & Payment Protocol Dev", "desc": "Implements policy-bounded autonomous transactions." }]
+  },
+  {
+    "id": "hacklytics-2027-gt",
+    "title": "Hacklytics 2027 — Georgia Tech (MLH)",
+    "headline": "Premier Data Science, Analytics & Machine Learning Hackathon",
+    "organizer": "Data Science @ Georgia Tech / MLH",
+    "category": "ai",
+    "region": "global",
+    "mode": "In-Person (Atlanta, GA)",
+    "regStatus": "open",
+    "prizePool": "Major Cash Prizes, ML Compute & MLH Honors",
+    "deadline": "2027-02-28",
+    "tier": "PREMIER MLH DATA SCIENCE & ML HACKATHON",
+    "featured": false,
+    "summary": "Hosted February 26\u201328, 2027 by Georgia Tech and MLH, uniting top student ML researchers and builders for predictive modeling and applied AI.",
+    "portalUrl": "https://mlh.io",
+    "techStack": ["Python", "PyTorch", "scikit-learn", "DuckDB", "Streamlit"],
+    "tracks": ["Applied Machine Learning", "Sports, Finance & Healthcare Analytics"],
+    "rubric": { "modelRigor": "Clear validation metrics, feature engineering, and interactive visualization" },
+    "archetypes": [{ "title": "Role 1: Data Scientist & ML Engineer", "desc": "Trains reproducible pipelines and interactive model dashboards." }]
+  },
+  {
+    "id": "nebius-ai-builder-2027",
+    "title": "Nebius AI Builder Hackathon",
+    "headline": "High-Throughput Inference, Automation & AI Agents Sprint",
+    "organizer": "Nebius AI / Devpost",
+    "category": "ai",
+    "region": "global",
+    "mode": "Online (Global)",
+    "regStatus": "open",
+    "prizePool": "$50,000 in Cash & Cloud GPU Credits",
+    "deadline": "2027-03-11",
+    "tier": "GLOBAL $50K AI INFRASTRUCTURE HACKATHON",
+    "featured": true,
+    "summary": "Running online through March 11, 2027 with $50,000 in prizes for builders shipping scalable multi-agent workflows, inference apps, and developer automation.",
+    "portalUrl": "https://devpost.com/hackathons",
+    "techStack": ["Python", "vLLM", "FastAPI", "React", "Docker"],
+    "tracks": ["Multi-Agent Automation", "High-Speed Inference & Multimodal Tools"],
+    "rubric": { "scalability": "Low-latency inference architecture and measurable automation value" },
+    "archetypes": [{ "title": "Role 1: AI Systems & Inference Engineer", "desc": "Optimizes model routing, caching, and streaming UI." }]
+  },
+  {
+    "id": "ethdenver-2027",
+    "title": "ETHDenver 2027 (10th Edition + brAInstorm)",
+    "headline": "Rendezvous Week: Web3, Digital Privacy, Robotics & AI Track",
+    "organizer": "SporkDAO / ETHDenver",
+    "category": "web3",
+    "region": "global",
+    "mode": "In-Person (Denver, CO)",
+    "regStatus": "open",
+    "prizePool": "$250,000+ Protocol Bounties & SporkDAO Grants",
+    "deadline": "2027-03-25",
+    "tier": "FLAGSHIP NORTH AMERICAN WEB3 & AI FESTIVAL",
+    "featured": true,
+    "summary": "Marking its 10th edition March 22\u201326, 2027 (main conference March 24\u201325) in Denver, spanning decentralized systems, privacy, robotics, and the brAInstorm AI hackathon.",
+    "portalUrl": "https://www.ethdenver.com",
+    "techStack": ["Solidity", "Rust", "ZK-SNARKs", "Python", "TypeScript"],
+    "tracks": ["brAInstorm AI Agents", "Zero-Knowledge Privacy & DeFi", "Robotics & DePIN"],
+    "rubric": { "impact": "Open-source composable protocol or verifiable AI agent shipped live" },
+    "archetypes": [{ "title": "Role 1: Protocol & ZK AI Engineer", "desc": "Bridges verifiable on-chain state with autonomous agents." }]
   },
   {
     "id": "ethglobal-lisbon-2027",
@@ -9333,6 +9604,30 @@
       }
     }
     window.submitHeroCommand = submitHeroCommand;
+
+    function toggleSpideyFreeze() {
+      playAudio('click');
+      const deep = document.body.classList.toggle('spidey-deep-freeze');
+      const widget = document.getElementById('santa-spiderman-widget');
+      const label = document.getElementById('santa-spidey-label');
+      if (widget) {
+        widget.setAttribute('aria-pressed', String(deep));
+        widget.classList.remove('spidey-ice-burst');
+        void widget.offsetWidth;
+        widget.classList.add('spidey-ice-burst');
+      }
+      if (label) {
+        label.textContent = deep ? 'Deep Frozen!' : 'Spiders Frost ON';
+      }
+      showToast(
+        'info',
+        deep ? 'Deep Freeze activated' : 'Spidey Frost active',
+        deep
+          ? 'Santa Spider-Man froze every button and template with ice spiders.'
+          : 'Templates and primary actions remain frosted with ice spiders.'
+      );
+    }
+    window.toggleSpideyFreeze = toggleSpideyFreeze;
 
     // Gentle Winter Snowfall Ambient Canvas
     (function initSnowfallCanvas() {

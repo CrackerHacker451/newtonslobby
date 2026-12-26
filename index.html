@@ -3810,17 +3810,18 @@
       <section id="section-vault" class="tab-section">
         <div class="page-heading">
           <h2>Study Vault</h2>
-          <p>Add your notes or PDFs for this session.</p>
+          <p>Upload Python (.py), code files, notes, or PDFs to preview and share.</p>
         </div>
 
         <!-- Vault Toolbar -->
         <div class="vault-toolbar">
           <div class="vault-search-box">
-            <input type="text" id="vault-search" aria-label="Search study notes" class="vault-search-input" placeholder="Search study notes" oninput="filterVault()">
+            <input type="text" id="vault-search" aria-label="Search study notes and code" class="vault-search-input" placeholder="Search notes, .py, or code" oninput="filterVault()">
           </div>
 
           <div class="vault-filter-pills" role="group" aria-label="Study note categories">
             <button class="filter-pill active" aria-pressed="true" onclick="setVaultCategory('all', this)">All</button>
+            <button class="filter-pill" aria-pressed="false" onclick="setVaultCategory('Code', this)">Code &amp; .py</button>
             <button class="filter-pill" aria-pressed="false" onclick="setVaultCategory('CS', this)">Computer Science</button>
             <button class="filter-pill" aria-pressed="false" onclick="setVaultCategory('AI', this)">AI / ML</button>
             <button class="filter-pill" aria-pressed="false" onclick="setVaultCategory('Math', this)">Mathematics</button>
@@ -3828,7 +3829,7 @@
           </div>
 
           <button type="button" class="dashboard-btn dashboard-btn-primary" onclick="openVaultUploadModal()">
-            <span>+ Add study notes</span>
+            <span>+ Upload code / PDF</span>
           </button>
         </div>
 
@@ -4216,6 +4217,8 @@
       <h3 class="modal-title" id="pdf-view-title">Study notes</h3>
       <p class="modal-subtitle" id="pdf-view-author"></p>
       <div class="pdf-actions">
+        <button type="button" id="code-copy-btn" class="dashboard-btn" onclick="copyCurrentCode()" hidden>Copy code</button>
+        <button type="button" id="file-download-raw-btn" class="dashboard-btn" onclick="downloadCurrentRawFile()" hidden>Download file</button>
         <a id="pdf-open-link" class="dashboard-btn" target="_blank" rel="noopener">Open PDF in new tab</a>
         <button type="button" class="dashboard-btn dashboard-btn-primary" onclick="downloadCurrentPdf()">Download PDF</button>
       </div>
@@ -4226,27 +4229,31 @@
   <div class="modal-backdrop" id="modal-publish">
     <div class="modal-box">
       <button class="modal-close-btn" onclick="closeModal('modal-publish')">✕</button>
-      <h3 class="modal-title">Add study notes</h3>
-      <p class="modal-subtitle">Files and notes stay on this page until you reload or close it.</p>
+      <h3 class="modal-title">Upload code or study notes</h3>
+      <p class="modal-subtitle">Supports .py, .js, .ts, .cpp, .java, .go, .rs, .sol, .ipynb, .md, .txt, .json, .csv, and .pdf (up to 25 MB).</p>
       <form id="vault-upload-form" class="vault-upload-form" onsubmit="submitNewVaultDoc(event)">
-        <label>PDF attachment (optional)
-          <input type="file" id="pub-pdf-file" class="cyber-input" accept=".pdf,application/pdf" onchange="handleVaultPdfSelected(event)">
+        <label>Code or PDF file (optional)
+          <input type="file" id="pub-pdf-file" class="cyber-input"
+                 accept=".pdf,.py,.ipynb,.js,.mjs,.cjs,.ts,.tsx,.jsx,.cpp,.cc,.cxx,.c,.h,.hpp,.java,.kt,.kts,.go,.rs,.rb,.php,.swift,.dart,.sol,.sql,.sh,.bash,.zsh,.r,.html,.htm,.css,.scss,.json,.xml,.yaml,.yml,.toml,.csv,.md,.markdown,.txt"
+                 onchange="handleVaultPdfSelected(event)">
         </label>
+        <p id="pub-file-status" class="results-summary" style="margin: 0;"></p>
         <label>Title
-          <input type="text" id="pub-title" class="cyber-input" required maxlength="140">
+          <input type="text" id="pub-title" class="cyber-input" required maxlength="140" placeholder="e.g. neural_net.py or Graph Algorithms">
         </label>
         <label>Category
           <select id="pub-cat" class="cyber-input">
+            <option value="Code">Code &amp; Scripts (.py, .js, .cpp...)</option>
             <option value="CS">Computer Science</option>
             <option value="AI">AI / Machine Learning</option>
             <option value="Math">Mathematics</option>
             <option value="Hackathon">Hackathons</option>
           </select>
         </label>
-        <label>Summary
-          <textarea id="pub-summary" class="cyber-input" rows="4" maxlength="1800"></textarea>
+        <label>Notes or code snippet
+          <textarea id="pub-summary" class="cyber-input" rows="5" maxlength="12000" placeholder="Paste code or describe what this file does"></textarea>
         </label>
-        <button type="submit" class="dashboard-btn dashboard-btn-primary">Add to Study Vault</button>
+        <button type="submit" class="dashboard-btn dashboard-btn-primary">Upload to Study Vault</button>
       </form>
     </div>
   </div>
@@ -5085,10 +5092,57 @@
       }
     ];
 
-        const VAULT_CATEGORIES = { CS: 'Computer Science', AI: 'AI / ML', Math: 'Mathematics', Hackathon: 'Hackathons' };
+        const VAULT_CATEGORIES = {
+      Code: 'Code & Scripts',
+      CS: 'Computer Science',
+      AI: 'AI / ML',
+      Math: 'Mathematics',
+      Hackathon: 'Hackathons'
+    };
+    const VAULT_ALLOWED_EXTS = new Set([
+      'pdf', 'py', 'ipynb', 'js', 'mjs', 'cjs', 'ts', 'tsx', 'jsx',
+      'cpp', 'cc', 'cxx', 'c', 'h', 'hpp', 'java', 'kt', 'kts',
+      'go', 'rs', 'rb', 'php', 'swift', 'dart', 'sol', 'sql',
+      'sh', 'bash', 'zsh', 'r', 'html', 'htm', 'css', 'scss',
+      'json', 'xml', 'yaml', 'yml', 'toml', 'csv', 'md', 'markdown', 'txt'
+    ]);
+    const VAULT_MAX_SIZE = 25 * 1024 * 1024;
     let currentCategory = 'all';
     let currentVaultDoc = null;
     let pdfPreviewUrl = null;
+    let pendingVaultFile = null;
+
+    // Load previously uploaded browser-saved code/notes
+    try {
+      const savedUploads = JSON.parse(localStorage.getItem('nl_vault_uploads') || '[]');
+      if (Array.isArray(savedUploads)) {
+        for (let i = savedUploads.length - 1; i >= 0; i--) {
+          const item = savedUploads[i];
+          if (item && item.id && item.title) VAULT_ITEMS.unshift(item);
+        }
+      }
+    } catch {}
+
+    function persistVaultUploads() {
+      try {
+        const userItems = VAULT_ITEMS
+          .filter(doc => doc.isUserUpload && !doc.pdfBlob && (doc.codeText || doc.previewText))
+          .slice(0, 25)
+          .map(doc => ({
+            id: doc.id,
+            title: doc.title,
+            category: doc.category,
+            author: doc.author,
+            previewText: (doc.previewText || '').slice(0, 1200),
+            codeText: typeof doc.codeText === 'string' ? doc.codeText.slice(0, 60000) : undefined,
+            fileName: doc.fileName,
+            fileExt: doc.fileExt,
+            mimeType: doc.mimeType,
+            isUserUpload: true
+          }));
+        localStorage.setItem('nl_vault_uploads', JSON.stringify(userItems));
+      } catch {}
+    }
 
     function renderVaultGrid(items) {
       const grid = document.getElementById('vault-grid');
@@ -5097,36 +5151,46 @@
       if (!items.length) {
         grid.innerHTML = `
           <div class="empty-results">
-            <p>No documents match your search.</p>
+            <p>No documents or code files match your search.</p>
             <button type="button" class="dashboard-btn" data-reset-vault>Clear filters</button>
           </div>
         `;
         return;
       }
 
-      grid.innerHTML = items.map(item => `
+      grid.innerHTML = items.map(item => {
+        const ext = (item.fileExt || (item.pdfBlob ? 'pdf' : '')).toLowerCase();
+        const extBadge = ext ? `<span class="vault-ext-badge">.${esc(ext)}</span>` : '';
+        const dlLabel = item.codeText !== undefined && ext && ext !== 'pdf'
+          ? `Download .${esc(ext)}`
+          : 'Download PDF';
+        const snippet = item.codeText
+          ? `<pre class="vault-code-snippet">${esc(item.codeText.split(/\r?\n/).slice(0, 4).join('\n'))}</pre>`
+          : '';
+        return `
         <article class="vault-card">
           <div class="vault-card-header">
             <div>
-              <h3 class="vault-file-title">${esc(item.title)}</h3>
+              <h3 class="vault-file-title">${esc(item.title)}${extBadge}</h3>
               <p class="results-summary">By ${esc(item.author)}</p>
             </div>
             <span class="vault-ttl-tag">${esc(VAULT_CATEGORIES[item.category] || item.category)}</span>
           </div>
           <p class="vault-description">${esc(item.previewText)}</p>
+          ${snippet}
           <div class="vault-card-actions">
             <button type="button" class="dashboard-btn" data-preview-doc="${esc(item.id)}">Preview</button>
-            <button type="button" class="dashboard-btn dashboard-btn-primary" data-download-doc="${esc(item.id)}">Download PDF</button>
+            <button type="button" class="dashboard-btn dashboard-btn-primary" data-download-doc="${esc(item.id)}">${dlLabel}</button>
           </div>
-        </article>
-      `).join('');
+        </article>`;
+      }).join('');
     }
 
     function filterVault() {
       const query = document.getElementById('vault-search').value.trim().toLowerCase();
       renderVaultGrid(VAULT_ITEMS.filter(item => {
         const matchesCategory = currentCategory === 'all' || item.category === currentCategory;
-        const searchable = [item.title, item.author, item.previewText, VAULT_CATEGORIES[item.category]].join(' ').toLowerCase();
+        const searchable = [item.title, item.author, item.previewText, item.fileName, item.fileExt, item.codeText, VAULT_CATEGORIES[item.category]].join(' ').toLowerCase();
         return matchesCategory && searchable.includes(query);
       }));
     }
@@ -5153,11 +5217,12 @@
       const item = VAULT_ITEMS.find(doc => doc.id === (button.dataset.previewDoc || button.dataset.downloadDoc));
       if (!item) return;
       if (button.dataset.previewDoc) openPdfViewer(item);
+      else if (item.codeText !== undefined && item.fileExt && item.fileExt !== 'pdf') downloadRawVaultFile(item);
       else downloadVaultDocument(item.title, item);
     }
 
     function buildStandardPdfString(title, author, category, text) {
-      const sanitize = (s) => (s || '').replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
+      const sanitize = (s) => (s || '').replace(/[^\x20-\x7E]/g, ' ').replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
       const lines = [
         "NEWTON'S LOBBY",
         title || 'Study notes',
@@ -5166,17 +5231,20 @@
         ''
       ];
 
-      const words = (text || '').split(/\s+/);
-      let cur = '';
-      for (let w of words) {
-        if ((cur + ' ' + w).length > 70) {
-          lines.push(cur);
-          cur = w;
-        } else {
-          cur = cur ? cur + ' ' + w : w;
+      const rawParagraphs = (text || '').split(/\r?\n/);
+      for (const rawLine of rawParagraphs) {
+        if (!rawLine.length) {
+          lines.push('');
+          continue;
         }
+        let remaining = rawLine;
+        while (remaining.length > 76) {
+          lines.push(remaining.slice(0, 76));
+          remaining = remaining.slice(76);
+        }
+        lines.push(remaining);
+        if (lines.length >= 44) break;
       }
-      if (cur) lines.push(cur);
 
       let textStream = 'BT\n/F1 10 Tf\n45 745 Td\n15 TL\n';
       for (let i = 0; i < lines.length; i++) {
@@ -5231,7 +5299,7 @@
       const title = doc?.title || 'Academic_Study_Notes';
       const author = doc?.author || 'Newton Faculty';
       const category = doc?.category || 'General';
-      const text = doc?.previewText || 'Verified academic syllabus & solutions.';
+      const text = doc?.codeText || doc?.previewText || 'Verified academic syllabus & solutions.';
       const raw = buildStandardPdfString(title, author, category, text);
       return new Blob([raw], { type: 'application/pdf' });
     }
@@ -5252,9 +5320,18 @@
       currentVaultDoc = item;
       document.getElementById('pdf-view-title').textContent = item.title;
       document.getElementById('pdf-view-author').textContent =
-        `By ${item.author} · ${VAULT_CATEGORIES[item.category] || item.category}`;
+        `By ${item.author} · ${VAULT_CATEGORIES[item.category] || item.category}${item.fileName ? ' · ' + item.fileName : ''}`;
       pdfPreviewUrl = URL.createObjectURL(generatePdfBlobForDoc(item));
       document.getElementById('pdf-open-link').href = pdfPreviewUrl;
+
+      const isCode = typeof item.codeText === 'string';
+      const copyBtn = document.getElementById('code-copy-btn');
+      const rawBtn = document.getElementById('file-download-raw-btn');
+      if (copyBtn) copyBtn.hidden = !isCode;
+      if (rawBtn) {
+        rawBtn.hidden = !isCode;
+        if (isCode) rawBtn.textContent = `Download ${item.fileName || ('file.' + (item.fileExt || 'txt'))}`;
+      }
 
       const body = document.getElementById('pdf-view-body');
       if (item.pdfBlob) {
@@ -5263,6 +5340,13 @@
         frame.title = `PDF preview for ${item.title}`;
         frame.src = pdfPreviewUrl;
         body.append(frame);
+      } else if (isCode) {
+        const pre = document.createElement('pre');
+        pre.className = 'code-viewer-pre';
+        const code = document.createElement('code');
+        code.textContent = item.codeText;
+        pre.append(code);
+        body.append(pre);
       } else {
         const summary = document.createElement('p');
         summary.className = 'pdf-summary';
@@ -5270,6 +5354,33 @@
         body.append(summary);
       }
       openModal('modal-pdf');
+    }
+
+    function copyCurrentCode() {
+      if (!currentVaultDoc || typeof currentVaultDoc.codeText !== 'string') return;
+      navigator.clipboard?.writeText(currentVaultDoc.codeText).then(() => {
+        showToast('success', 'Copied', 'Code copied to clipboard.');
+      }).catch(() => {
+        showToast('info', 'Copy unavailable', 'Select text from the viewer to copy.');
+      });
+    }
+
+    function downloadCurrentRawFile() {
+      if (currentVaultDoc) downloadRawVaultFile(currentVaultDoc);
+    }
+
+    function downloadRawVaultFile(item) {
+      const text = item.codeText ?? item.previewText ?? '';
+      const blob = item.rawBlob || new Blob([text], { type: item.mimeType || 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      const ext = item.fileExt || 'txt';
+      link.download = item.fileName || `${(item.title || 'code').replace(/[^a-zA-Z0-9_\-.]/g, '_')}.${ext}`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
     }
 
     function downloadCurrentPdf() {
@@ -5288,48 +5399,118 @@
       setTimeout(() => URL.revokeObjectURL(url), 60000);
     }
 
-    function handleVaultPdfSelected(event) {
+    async function handleVaultPdfSelected(event) {
       const input = event.target;
       const file = input.files[0];
-      if (!file) return;
-      if (!/\.pdf$/i.test(file.name)) {
-        input.value = '';
-        showToast('error', 'Choose a PDF', 'Select a file with a .pdf extension.');
+      const statusEl = document.getElementById('pub-file-status');
+      pendingVaultFile = null;
+      if (!file) {
+        if (statusEl) statusEl.textContent = '';
         return;
       }
-      const title = document.getElementById('pub-title');
-      if (!title.value.trim()) title.value = file.name.replace(/\.pdf$/i, '').replace(/[_-]/g, ' ');
+      const extMatch = file.name.match(/\.([a-zA-Z0-9]+)$/);
+      const ext = extMatch ? extMatch[1].toLowerCase() : '';
+      if (!VAULT_ALLOWED_EXTS.has(ext)) {
+        input.value = '';
+        if (statusEl) statusEl.textContent = '';
+        showToast('error', 'Unsupported file type', 'Upload .py, code files (.js, .ts, .cpp, .java, .go, .rs, .sol, .ipynb, .md, .json, etc.), or .pdf.');
+        return;
+      }
+      if (file.size === 0 || file.size > VAULT_MAX_SIZE) {
+        input.value = '';
+        if (statusEl) statusEl.textContent = '';
+        showToast('error', 'File size limit', 'Choose a non-empty file up to 25 MB.');
+        return;
+      }
+
+      const titleInput = document.getElementById('pub-title');
+      const catSelect = document.getElementById('pub-cat');
+      if (!titleInput.value.trim()) {
+        titleInput.value = ext === 'pdf'
+          ? file.name.replace(/\.pdf$/i, '').replace(/[_-]+/g, ' ')
+          : file.name;
+      }
+
+      if (ext === 'pdf') {
+        pendingVaultFile = { kind: 'pdf', file, fileName: file.name, fileExt: 'pdf' };
+        if (statusEl) statusEl.textContent = `Selected PDF: ${file.name} (${Math.max(1, Math.round(file.size / 1024))} KB)`;
+      } else {
+        try {
+          const text = await file.text();
+          pendingVaultFile = {
+            kind: 'code',
+            file,
+            fileName: file.name,
+            fileExt: ext,
+            mimeType: file.type || 'text/plain;charset=utf-8',
+            codeText: text
+          };
+          if (catSelect && catSelect.value === 'CS') catSelect.value = 'Code';
+          const summaryInput = document.getElementById('pub-summary');
+          if (summaryInput && !summaryInput.value.trim()) {
+            const linesCount = text.split(/\r?\n/).length;
+            summaryInput.value = `${file.name} (${linesCount} lines) — uploaded .${ext} code file.`;
+          }
+          if (statusEl) statusEl.textContent = `Selected .${ext} file: ${file.name} (${Math.max(1, Math.round(file.size / 1024))} KB)`;
+        } catch {
+          input.value = '';
+          if (statusEl) statusEl.textContent = '';
+          showToast('error', 'Could not read file', 'Please try selecting the file again.');
+        }
+      }
     }
 
     function openVaultUploadModal() {
+      pendingVaultFile = null;
       document.getElementById('vault-upload-form').reset();
+      const statusEl = document.getElementById('pub-file-status');
+      if (statusEl) statusEl.textContent = '';
       openModal('modal-publish');
     }
 
-    function submitNewVaultDoc(event) {
+    async function submitNewVaultDoc(event) {
       event.preventDefault();
       const title = document.getElementById('pub-title').value.trim();
       const category = document.getElementById('pub-cat').value;
       const summary = document.getElementById('pub-summary').value.trim();
-      const file = document.getElementById('pub-pdf-file').files[0];
+      const fileInput = document.getElementById('pub-pdf-file');
+      const file = fileInput.files[0];
 
       if (!title || (!summary && !file)) {
-        showToast('error', 'Add a title and your notes', 'Enter a summary or choose a PDF file.');
+        showToast('error', 'Add a title and your file or notes', 'Choose a .py / code / PDF file or enter notes.');
         return;
       }
 
-      VAULT_ITEMS.unshift({
+      if (file && (!pendingVaultFile || pendingVaultFile.file !== file)) {
+        await handleVaultPdfSelected({ target: fileInput });
+      }
+
+      const ext = pendingVaultFile?.fileExt || (category === 'Code' ? 'py' : '');
+      const isCodeUpload = pendingVaultFile?.kind === 'code' || (category === 'Code' && !pendingVaultFile && summary);
+      const docItem = {
         id: 'vault-' + crypto.randomUUID(),
         title,
         category,
-        author: getActiveUser()?.displayName || 'You',
-        previewText: summary || 'PDF attachment',
-        pdfBlob: file
-      });
+        author: getActiveUser()?.displayName || getActiveUser()?.name || 'Campus Builder',
+        previewText: summary || (pendingVaultFile?.kind === 'pdf' ? 'PDF attachment' : `${pendingVaultFile?.fileName || 'Code'} attachment`),
+        pdfBlob: pendingVaultFile?.kind === 'pdf' ? pendingVaultFile.file : null,
+        rawBlob: pendingVaultFile?.kind === 'code' ? pendingVaultFile.file : null,
+        codeText: pendingVaultFile?.kind === 'code'
+          ? pendingVaultFile.codeText
+          : (category === 'Code' && summary ? summary : undefined),
+        fileName: pendingVaultFile?.fileName || (isCodeUpload ? `${title.replace(/[^a-zA-Z0-9_\-.]/g, '_')}.${ext || 'py'}` : undefined),
+        fileExt: ext || undefined,
+        mimeType: pendingVaultFile?.mimeType,
+        isUserUpload: true
+      };
+
+      VAULT_ITEMS.unshift(docItem);
+      persistVaultUploads();
+      pendingVaultFile = null;
       document.getElementById('vault-search').value = '';
       setVaultCategory('all', document.querySelector('#section-vault .filter-pill'));
       closeModal('modal-publish');
-      showToast('success', 'Study notes added', 'Your document is available for this session.');
+      showToast('success', 'Uploaded to Study Vault', `${docItem.fileName || docItem.title} is ready to preview and download.`);
     }
 
     function exportUniAiChatAsPdf() {

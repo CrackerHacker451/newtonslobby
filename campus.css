@@ -923,3 +923,40 @@ body.modal-open { overflow: hidden; }
   font-size: .74rem;
   font-weight: 700;
 }
+.vault-ext-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: .18rem .5rem;
+  border-radius: 999px;
+  background: rgba(147, 197, 253, 0.14);
+  border: 1px solid rgba(147, 197, 253, 0.28);
+  color: #93c5fd;
+  font: 700 .7rem/1.2 var(--font-mono, ui-monospace, monospace);
+  text-transform: uppercase;
+  margin-left: .4rem;
+}
+.vault-code-snippet {
+  margin: .35rem 0 0;
+  padding: .65rem .8rem;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(5, 8, 13, 0.85);
+  color: #dbeafe;
+  font: 500 .78rem/1.45 var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  overflow: hidden;
+  max-height: 6.2rem;
+  white-space: pre;
+  text-overflow: ellipsis;
+}
+.code-viewer-pre {
+  margin: 0;
+  padding: 1.15rem 1.25rem;
+  background: #070a10;
+  color: #e2eeff;
+  font: 500 .86rem/1.55 var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  white-space: pre;
+  overflow: auto;
+  min-height: 14rem;
+  height: 100%;
+  tab-size: 4;
+}

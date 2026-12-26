@@ -869,9 +869,17 @@ select.campus-input { width: auto; max-width: 100%; }
 .footer-content a:hover { color: #ffffff; text-decoration: underline; }
 
 /* ── Modals & Toasts ── */
-.modal-backdrop { z-index: 1500; background: rgba(3, 5, 9, 0.86); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+.modal-backdrop {
+  z-index: 1500;
+  background: rgba(3, 5, 9, 0.88);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  animation: none;
+}
 .modal-box {
-  background: rgba(11, 15, 23, 0.96);
+  background-color: #0b0f17;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   max-height: calc(100dvh - 2rem);
   overflow: visible auto;
   overscroll-behavior: contain;
@@ -893,14 +901,11 @@ body.modal-open { overflow: hidden; }
 .pdf-summary { padding: 1.25rem; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; color: #e5e7eb; }
 .pdf-mock-canvas {
   background: #070a10;
+  color: #e5e7eb;
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 12px;
   padding: 0;
   overflow: auto;
-  background: #0b0f17;
-  color: #e5e7eb;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 12px;
 }
 .profile-form, .vault-upload-form { display: grid; gap: .85rem; }
 .vault-upload-form label, .video-file-label { display: grid; gap: .35rem; color: #d1d5db; }

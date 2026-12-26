@@ -4,7 +4,7 @@ import {
   signInWithPopup, signInWithRedirect, signOut, updateProfile
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import {
-  addDoc, collection, deleteDoc, doc, getFirestore, limit, onSnapshot, query,
+  addDoc, collection, deleteDoc, doc, getDocs, getFirestore, limit, onSnapshot, orderBy, query,
   runTransaction, serverTimestamp, setDoc, updateDoc, where
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 import { firebaseServices } from './firebase-services.js';
@@ -14,6 +14,7 @@ export async function connectCampus(onUserChanged) {
   const db = getFirestore(app);
   const projects = collection(db, 'projects');
   const events = collection(db, 'campusEvents');
+  const vaultCol = collection(db, 'vault');
   onIdTokenChanged(auth, onUserChanged);
   await auth.authStateReady();
   const redirectResult = await getRedirectResult(auth).catch(() => null);
@@ -250,7 +251,170 @@ export async function connectCampus(onUserChanged) {
           });
         });
       }
+    },
+    vault: {
+      watchItems(onData, onError) {
+        return onSnapshot(query(vaultCol, limit(200)), snapshot => {
+          const items = snapshot.docs.map(toVaultItem).filter(Boolean);
+          items.sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+          onData(items);
+        }, onError);
+      },
+      async uploadItem({ title, category, author, summary, file, fileName, fileExt, mimeType, codeText }) {
+        const user = auth.currentUser;
+        const uid = user ? user.uid : 'web-guest';
+        const uploaderName = String(user?.displayName || author || 'Campus Builder').slice(0, 100);
+        const docRef = doc(vaultCol);
+        const nowMs = Date.now();
+        const ext = String(fileExt || '').toLowerCase();
+        const isPdf = ext === 'pdf';
+        const rawCode = typeof codeText === 'string' ? codeText : '';
+        const inlineLimit = 650000;
+        const maxChunkedBytes = 10 * 1024 * 1024;
+        const chunkBytes = 450000;
+
+        let inlineCodeText = '';
+        let codeSnippet = '';
+        let hasChunks = false;
+        let chunkCount = 0;
+
+        if (!isPdf && typeof codeText === 'string' && new Blob([rawCode]).size <= inlineLimit) {
+          inlineCodeText = rawCode;
+          codeSnippet = rawCode.split(/\r?\n/).slice(0, 4).join('\n').slice(0, 800);
+        } else if (file) {
+          const bytes = new Uint8Array(await file.arrayBuffer());
+          if (bytes.length === 0 || bytes.length > maxChunkedBytes) {
+            throw new Error('Choose a non-empty file up to 10 MB for cloud Study Vault storage.');
+          }
+          hasChunks = true;
+          chunkCount = Math.ceil(bytes.length / chunkBytes);
+          for (let i = 0; i < chunkCount; i++) {
+            const slice = bytes.subarray(i * chunkBytes, Math.min((i + 1) * chunkBytes, bytes.length));
+            await setDoc(doc(db, 'vault', docRef.id, 'chunks', String(i)), {
+              index: i,
+              data: bytesToBase64(slice),
+              uploaderId: uid
+            });
+          }
+          if (!isPdf && rawCode) {
+            codeSnippet = rawCode.split(/\r?\n/).slice(0, 4).join('\n').slice(0, 800);
+          }
+        }
+
+        const safeExt = ext.slice(0, 20);
+        const payload = {
+          itemId: docRef.id,
+          title: String(title || '').slice(0, 200),
+          type: String(category || 'Code').slice(0, 60),
+          category: String(category || 'Code').slice(0, 60),
+          description: String(summary || '').slice(0, 15000),
+          previewText: String(summary || '').slice(0, 15000),
+          uploaderId: uid,
+          uploaderName,
+          author: uploaderName,
+          fileUrl: '',
+          fileName: String(fileName || '').slice(0, 200),
+          fileExt: safeExt,
+          mimeType: String(mimeType || (isPdf ? 'application/pdf' : 'text/plain;charset=utf-8')).slice(0, 120),
+          sizeBytes: file ? file.size : (inlineCodeText ? inlineCodeText.length : 0),
+          sizeLabel: file ? `${Math.max(1, Math.round(file.size / 1024))} KB` : '',
+          codeText: inlineCodeText,
+          codeSnippet,
+          hasChunks,
+          chunkCount,
+          price: 0,
+          downloadCount: 0,
+          tags: [String(category || 'Code').slice(0, 40), safeExt ? safeExt.toUpperCase() : 'FILE'],
+          source: 'newtonslobby-web',
+          createdAt: serverTimestamp(),
+          createdAtMs: nowMs
+        };
+        await setDoc(docRef, payload);
+        return toVaultItem({ id: docRef.id, data: () => payload });
+      },
+      async loadItemBlob(item) {
+        if (!item?.id || !item.hasChunks) return null;
+        const snap = await getDocs(query(collection(db, 'vault', item.id, 'chunks'), orderBy('index', 'asc')));
+        const parts = snap.docs.map(d => base64ToBytes(d.data()?.data || ''));
+        const total = parts.reduce((sum, arr) => sum + arr.length, 0);
+        const merged = new Uint8Array(total);
+        let offset = 0;
+        for (const arr of parts) {
+          merged.set(arr, offset);
+          offset += arr.length;
+        }
+        return new Blob([merged], {
+          type: item.mimeType || (item.fileExt === 'pdf' ? 'application/pdf' : 'application/octet-stream')
+        });
+      }
     }
+  };
+}
+
+function bytesToBase64(bytes) {
+  let binary = '';
+  const step = 0x8000;
+  for (let i = 0; i < bytes.length; i += step) {
+    binary += String.fromCharCode.apply(null, bytes.subarray(i, i + step));
+  }
+  return btoa(binary);
+}
+
+function base64ToBytes(b64) {
+  const binary = atob(b64 || '');
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes;
+}
+
+function inferVaultExtension(d) {
+  if (typeof d.fileExt === 'string' && d.fileExt.trim()) return d.fileExt.trim().toLowerCase();
+  const candidates = [d.fileName, d.fileUrl?.split('?')[0], d.title].filter(v => typeof v === 'string');
+  for (const src of candidates) {
+    const m = src.match(/\.([a-zA-Z0-9]{1,12})$/);
+    if (m) return m[1].toLowerCase();
+  }
+  return '';
+}
+
+function normalizeVaultCategory(rawCategory, rawType, ext) {
+  const allowed = new Set(['Code', 'CS', 'AI', 'Math', 'Hackathon']);
+  if (allowed.has(rawCategory)) return rawCategory;
+  if (allowed.has(rawType)) return rawType;
+  if (ext && ext !== 'pdf') return 'Code';
+  return 'CS';
+}
+
+function toVaultItem(snapshot) {
+  const d = snapshot.data();
+  if (!d || typeof d.title !== 'string' || !d.title.trim()) return null;
+  const fileExt = inferVaultExtension(d);
+  const category = normalizeVaultCategory(d.category, d.type, fileExt);
+  const author = (typeof d.uploaderName === 'string' && d.uploaderName.trim())
+    ? d.uploaderName
+    : (typeof d.author === 'string' && d.author.trim() ? d.author : 'Campus Builder');
+  const previewText = (typeof d.description === 'string' && d.description.trim())
+    ? d.description
+    : (typeof d.previewText === 'string' ? d.previewText : 'Shared study resource');
+  return {
+    id: snapshot.id,
+    title: d.title,
+    category,
+    author,
+    previewText,
+    codeText: typeof d.codeText === 'string' && d.codeText.length ? d.codeText : undefined,
+    codeSnippet: typeof d.codeSnippet === 'string' && d.codeSnippet.length ? d.codeSnippet : undefined,
+    fileName: typeof d.fileName === 'string' && d.fileName ? d.fileName : undefined,
+    fileExt: fileExt || undefined,
+    mimeType: typeof d.mimeType === 'string' && d.mimeType ? d.mimeType : undefined,
+    fileUrl: typeof d.fileUrl === 'string' && d.fileUrl ? d.fileUrl : undefined,
+    hasChunks: Boolean(d.hasChunks),
+    chunkCount: Number(d.chunkCount || 0),
+    sizeLabel: typeof d.sizeLabel === 'string' ? d.sizeLabel : '',
+    createdAtMs: typeof d.createdAtMs === 'number' ? d.createdAtMs : (d.createdAt?.toMillis?.() || 0),
+    fromFirestore: true
   };
 }
 

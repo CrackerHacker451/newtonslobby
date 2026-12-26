@@ -869,8 +869,9 @@ select.campus-input { width: auto; max-width: 100%; }
 .footer-content a:hover { color: #ffffff; text-decoration: underline; }
 
 /* ── Modals & Toasts ── */
-.modal-backdrop { z-index: 1500; background: rgba(3, 5, 9, 0.78); backdrop-filter: blur(8px); }
+.modal-backdrop { z-index: 1500; background: rgba(3, 5, 9, 0.86); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
 .modal-box {
+  background: rgba(11, 15, 23, 0.96);
   max-height: calc(100dvh - 2rem);
   overflow: visible auto;
   overscroll-behavior: contain;
@@ -891,6 +892,9 @@ body.modal-open { overflow: hidden; }
 .pdf-preview { display: block; width: 100%; height: 100%; min-height: 12rem; border: 0; border-radius: 10px; }
 .pdf-summary { padding: 1.25rem; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; color: #e5e7eb; }
 .pdf-mock-canvas {
+  background: #070a10;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
   padding: 0;
   overflow: auto;
   background: #0b0f17;

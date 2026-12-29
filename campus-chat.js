@@ -1,12 +1,19 @@
 import { onIdTokenChanged } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
 import {
   collection, deleteDoc, doc, getDoc, getDocs, getFirestore, increment, limit, limitToLast,
-  onSnapshot, orderBy, query, serverTimestamp, setDoc, updateDoc, where, writeBatch
+  onSnapshot, orderBy, query, serverTimestamp, setDoc, where, writeBatch
 } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
 import { firebaseServices } from './firebase-services.js';
 
 const MASTER_SEED = 'U1N_PRO_SECURE_ENCRYPTION_KEY_2024';
 const byId = id => document.getElementById(id);
+
+const LOBBY_CHANNELS = [
+  { id: 'general', title: 'general', subtitle: 'Open campus chat · Live with all builders', kind: 'lobby' },
+  { id: 'hackathons', title: 'hackathons', subtitle: 'Find teammates, share ideas & pitch decks', kind: 'lobby' },
+  { id: 'coding-help', title: 'coding-help', subtitle: 'Python, Web, Android & algorithms Q&A', kind: 'lobby' },
+  { id: 'team-finder', title: 'team-finder', subtitle: 'Introduce yourself & join open squads', kind: 'lobby' }
+];
 
 const keyCache = new Map();
 const userCache = new Map();
@@ -83,16 +90,16 @@ function safeHttpsUrl(url) {
   }
 }
 
-function formatTime(ts) {
-  const date = ts?.toDate ? ts.toDate() : (typeof ts === 'number' ? new Date(ts) : null);
-  if (!date || Number.isNaN(date.getTime())) return '';
+function formatTime(ts, fallbackMs) {
+  const date = ts?.toDate ? ts.toDate() : (typeof ts === 'number' ? new Date(ts) : (fallbackMs ? new Date(fallbackMs) : null));
+  if (!date || Number.isNaN(date.getTime())) return 'Just now';
   return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 }
 
-function toMs(ts) {
+function toMs(ts, fallbackMs = 0) {
   if (ts?.toMillis) return ts.toMillis();
   if (typeof ts === 'number') return ts;
-  return 0;
+  return fallbackMs || 0;
 }
 
 function el(tag, className, text) {
@@ -118,8 +125,19 @@ let replyDraft = null;
 let pickerOpen = false;
 let directoryUsers = [];
 
+function isSignedInUser() {
+  return Boolean(currentUser && !currentUser.isAnonymous);
+}
+
+function getSenderDisplayName() {
+  return currentProfileName
+    || currentUser?.displayName
+    || currentUser?.email?.split('@')[0]
+    || 'Campus Guest';
+}
+
 function getAllRooms() {
-  return [...dmRooms, ...squadRooms];
+  return [...LOBBY_CHANNELS, ...dmRooms, ...squadRooms];
 }
 
 async function resolveUserInfo(uid) {
@@ -130,7 +148,7 @@ async function resolveUserInfo(uid) {
     const data = snap.exists() ? snap.data() : null;
     const info = data ? {
       uid,
-      name: data.name || data.username || 'Campus Builder',
+      name: data.name || data.displayName || data.username || 'Campus Builder',
       username: data.username || '',
       college: data.collegeName || '',
       avatarUrl: safeHttpsUrl(data.profileImageUrl || ''),
@@ -143,20 +161,6 @@ async function resolveUserInfo(uid) {
   }
 }
 
-function renderSignedOutState() {
-  const signedOut = byId('discord-chat-auth-gate');
-  const shell = byId('discord-chat-shell');
-  if (signedOut) signedOut.hidden = false;
-  if (shell) shell.hidden = true;
-}
-
-function renderSignedInState() {
-  const signedOut = byId('discord-chat-auth-gate');
-  const shell = byId('discord-chat-shell');
-  if (signedOut) signedOut.hidden = true;
-  if (shell) shell.hidden = false;
-}
-
 function updateRoomHeader() {
   const titleEl = byId('discord-room-title');
   const metaEl = byId('discord-room-meta');
@@ -166,25 +170,30 @@ function updateRoomHeader() {
 
   if (!activeRoom) {
     if (iconEl) iconEl.textContent = '#';
-    if (titleEl) titleEl.textContent = 'Select a conversation';
-    if (metaEl) metaEl.textContent = 'Pick a DM, group chat, or team channel on the left — or start a new DM.';
-    if (input) { input.disabled = true; input.placeholder = 'Select a chat to start messaging…'; }
+    if (titleEl) titleEl.textContent = 'Select a channel';
+    if (metaEl) metaEl.textContent = 'Pick a campus channel, DM, or team room.';
+    if (input) { input.disabled = true; input.placeholder = 'Select a channel…'; }
     if (sendBtn) sendBtn.disabled = true;
     return;
   }
 
-  if (iconEl) iconEl.textContent = activeRoom.isProjectSync || activeRoom.isGroup ? '#' : '@';
+  const isHash = activeRoom.kind === 'lobby' || activeRoom.kind === 'squad' || activeRoom.isGroup;
+  if (iconEl) iconEl.textContent = isHash ? '#' : '@';
   if (titleEl) titleEl.textContent = activeRoom.title || 'Conversation';
   if (metaEl) {
-    metaEl.textContent = activeRoom.isProjectSync
-      ? 'Team Squad Channel · Synced with Android & Teams'
-      : activeRoom.isGroup
-        ? `Group Chat · ${(activeRoom.participants?.length || 1)} members`
-        : (activeRoom.subtitle || 'Direct Message · End-to-app synced');
+    if (activeRoom.kind === 'lobby') {
+      metaEl.textContent = activeRoom.subtitle || 'Public campus Discord channel';
+    } else if (activeRoom.kind === 'squad') {
+      metaEl.textContent = 'Team Squad Channel · Synced with Android & Teams';
+    } else if (activeRoom.isGroup) {
+      metaEl.textContent = `Group Chat · ${(activeRoom.participants?.length || 1)} members`;
+    } else {
+      metaEl.textContent = activeRoom.subtitle || 'Direct Message · Synced with Android app';
+    }
   }
   if (input) {
     input.disabled = false;
-    input.placeholder = `Message ${activeRoom.isProjectSync || activeRoom.isGroup ? '#' : '@'}${activeRoom.title || 'chat'}…`;
+    input.placeholder = `Message ${isHash ? '#' : '@'}${activeRoom.title || 'chat'}…`;
   }
   if (sendBtn) sendBtn.disabled = false;
 }
@@ -205,16 +214,18 @@ function renderReplyBanner() {
 function buildChannelButton(room) {
   const btn = document.createElement('button');
   btn.type = 'button';
-  btn.className = 'discord-channel-btn' + (activeRoom?.id === room.id && activeRoom?.isProjectSync === room.isProjectSync ? ' active' : '');
+  const isActive = activeRoom?.id === room.id && activeRoom?.kind === room.kind;
+  btn.className = 'discord-channel-btn' + (isActive ? ' active' : '');
 
-  const badge = el('span', 'discord-channel-glyph', room.isProjectSync || room.isGroup ? '#' : (room.title || 'C').slice(0, 1).toUpperCase());
+  const isHash = room.kind === 'lobby' || room.kind === 'squad' || room.isGroup;
+  const badge = el('span', 'discord-channel-glyph', isHash ? '#' : (room.title || 'C').slice(0, 1).toUpperCase());
   const copy = el('span', 'discord-channel-copy');
   const topRow = el('span', 'discord-channel-top');
   topRow.append(el('span', 'discord-channel-name', room.title || 'Conversation'));
   if (room.unread > 0) {
     topRow.append(el('span', 'discord-unread-pill', String(room.unread)));
   }
-  copy.append(topRow, el('span', 'discord-channel-sub', room.preview || (room.isProjectSync ? 'Team squad chat' : 'No messages yet')));
+  copy.append(topRow, el('span', 'discord-channel-sub', room.preview || room.subtitle || 'Open chat'));
   btn.append(badge, copy);
 
   btn.addEventListener('click', () => {
@@ -225,27 +236,55 @@ function buildChannelButton(room) {
 }
 
 function renderSidebar() {
+  const lobbyListEl = byId('discord-lobby-list');
   const dmListEl = byId('discord-dm-list');
   const squadListEl = byId('discord-squad-list');
+  const newDmBtn = byId('discord-new-dm-btn');
   const q = (byId('discord-channel-search')?.value || '').trim().toLowerCase();
-  if (!dmListEl || !squadListEl) return;
 
-  const filterMatch = r => !q || (r.title || '').toLowerCase().includes(q) || (r.preview || '').toLowerCase().includes(q);
-  const filteredDms = dmRooms.filter(filterMatch);
-  const filteredSquads = squadRooms.filter(filterMatch);
-
-  dmListEl.replaceChildren();
-  if (!filteredDms.length) {
-    dmListEl.append(el('p', 'discord-empty-hint', q ? 'No matching chats.' : 'No direct or group chats yet. Click + New DM.'));
-  } else {
-    filteredDms.forEach(r => dmListEl.append(buildChannelButton(r)));
+  if (newDmBtn) {
+    newDmBtn.hidden = !isSignedInUser();
   }
 
-  squadListEl.replaceChildren();
-  if (!filteredSquads.length) {
-    squadListEl.append(el('p', 'discord-empty-hint', q ? 'No matching team channels.' : 'Join or create a team to unlock squad channels.'));
-  } else {
-    filteredSquads.forEach(r => squadListEl.append(buildChannelButton(r)));
+  const filterMatch = r => !q || (r.title || '').toLowerCase().includes(q) || (r.preview || '').toLowerCase().includes(q) || (r.subtitle || '').toLowerCase().includes(q);
+
+  if (lobbyListEl) {
+    lobbyListEl.replaceChildren();
+    const filteredLobby = LOBBY_CHANNELS.filter(filterMatch);
+    filteredLobby.forEach(r => lobbyListEl.append(buildChannelButton(r)));
+  }
+
+  if (dmListEl) {
+    dmListEl.replaceChildren();
+    if (!isSignedInUser()) {
+      const signInBtn = document.createElement('button');
+      signInBtn.type = 'button';
+      signInBtn.className = 'discord-picker-user';
+      signInBtn.append(el('strong', '', 'Sign in for private DMs'), el('span', '', 'Connect Google or email to sync Android chats'));
+      signInBtn.addEventListener('click', () => window.openAuthModal?.('signin'));
+      dmListEl.append(signInBtn);
+    } else {
+      const filteredDms = dmRooms.filter(filterMatch);
+      if (!filteredDms.length) {
+        dmListEl.append(el('p', 'discord-empty-hint', q ? 'No matching chats.' : 'No DMs yet — click + New DM above.'));
+      } else {
+        filteredDms.forEach(r => dmListEl.append(buildChannelButton(r)));
+      }
+    }
+  }
+
+  if (squadListEl) {
+    squadListEl.replaceChildren();
+    if (!isSignedInUser()) {
+      squadListEl.append(el('p', 'discord-empty-hint', 'Sign in to view your team squad channels.'));
+    } else {
+      const filteredSquads = squadRooms.filter(filterMatch);
+      if (!filteredSquads.length) {
+        squadListEl.append(el('p', 'discord-empty-hint', q ? 'No matching team channels.' : 'Join or create a team to unlock squad channels.'));
+      } else {
+        filteredSquads.forEach(r => squadListEl.append(buildChannelButton(r)));
+      }
+    }
   }
 }
 
@@ -253,15 +292,16 @@ async function renderMessagesSnapshot(snap) {
   const feed = byId('discord-messages-feed');
   if (!feed || !activeRoom) return;
   const roomId = activeRoom.id;
-  const isProjectSync = activeRoom.isProjectSync;
+  const roomKind = activeRoom.kind;
+  const encrypted = roomKind === 'dm';
 
   const decoded = await Promise.all(snap.docs.map(async docSnap => {
     const d = docSnap.data();
     const rawMsg = d.webText || d.text || d.messageText || '';
-    const msgText = isProjectSync ? rawMsg : await decryptChatText(rawMsg, roomId);
+    const msgText = encrypted ? await decryptChatText(rawMsg, roomId) : rawMsg;
     const rawReply = d.replyToText || '';
-    const replyText = rawReply ? (isProjectSync ? rawReply : await decryptChatText(rawReply, roomId)) : '';
-    const senderName = d.senderName || d.senderUsername || (d.senderId === currentUser?.uid ? (currentProfileName || currentUser?.displayName || 'You') : 'Campus Builder');
+    const replyText = rawReply ? (encrypted ? await decryptChatText(rawReply, roomId) : rawReply) : '';
+    const senderName = d.senderName || d.senderUsername || (d.senderId === currentUser?.uid ? getSenderDisplayName() : 'Campus Builder');
     return {
       id: docSnap.id,
       senderId: d.senderId || '',
@@ -272,18 +312,20 @@ async function renderMessagesSnapshot(snap) {
       type: d.type || 'text',
       mediaUrl: safeHttpsUrl(d.mediaUrl || ''),
       timestamp: d.timestamp,
-      ms: toMs(d.timestamp)
+      ms: toMs(d.timestamp, d.clientTs || 0)
     };
   }));
 
-  if (!activeRoom || activeRoom.id !== roomId) return;
+  decoded.sort((a, b) => a.ms - b.ms);
+  if (!activeRoom || activeRoom.id !== roomId || activeRoom.kind !== roomKind) return;
 
   feed.replaceChildren();
   if (!decoded.length) {
     const empty = el('div', 'discord-empty-thread');
+    const prefix = roomKind === 'dm' && !activeRoom.isGroup ? '@' : '#';
     empty.append(
-      el('strong', '', `Welcome to ${activeRoom.isProjectSync || activeRoom.isGroup ? '#' : '@'}${activeRoom.title}`),
-      el('p', '', 'Messages sent here sync in real time with the Android app.')
+      el('strong', '', `Welcome to ${prefix}${activeRoom.title}`),
+      el('p', '', 'Start the conversation below — messages appear here in real time.')
     );
     feed.append(empty);
     return;
@@ -297,7 +339,8 @@ async function renderMessagesSnapshot(snap) {
     prevSender = msg.senderId;
     prevMs = msg.ms;
 
-    const row = el('div', 'discord-msg-row' + (grouped ? ' grouped' : '') + (msg.senderId === currentUser?.uid ? ' own' : ''));
+    const isOwn = Boolean(currentUser && msg.senderId === currentUser.uid);
+    const row = el('div', 'discord-msg-row' + (grouped ? ' grouped' : '') + (isOwn ? ' own' : ''));
 
     if (!grouped) {
       const av = el('div', 'discord-msg-avatar');
@@ -311,7 +354,7 @@ async function renderMessagesSnapshot(snap) {
       }
       row.append(av);
     } else {
-      row.append(el('span', 'discord-msg-gutter-time', formatTime(msg.timestamp)));
+      row.append(el('span', 'discord-msg-gutter-time', formatTime(msg.timestamp, msg.ms)));
     }
 
     const body = el('div', 'discord-msg-body');
@@ -319,7 +362,7 @@ async function renderMessagesSnapshot(snap) {
       const head = el('div', 'discord-msg-head');
       head.append(
         el('strong', 'discord-msg-author', msg.senderName),
-        el('span', 'discord-msg-time', formatTime(msg.timestamp) || 'Just now')
+        el('span', 'discord-msg-time', formatTime(msg.timestamp, msg.ms))
       );
       body.append(head);
     }
@@ -353,13 +396,17 @@ async function renderMessagesSnapshot(snap) {
     });
     actions.append(replyBtn);
 
-    if (msg.senderId === currentUser?.uid) {
+    if (isOwn && !currentUser?.isAnonymous) {
       const delBtn = el('button', 'discord-msg-act-btn danger', 'Delete');
       delBtn.type = 'button';
       delBtn.addEventListener('click', async () => {
-        const colPath = isProjectSync ? ['projects', roomId, 'messages', msg.id] : ['chats', roomId, 'messages', msg.id];
+        const path = roomKind === 'lobby'
+          ? ['lobby_channels', roomId, 'messages', msg.id]
+          : roomKind === 'squad'
+            ? ['projects', roomId, 'messages', msg.id]
+            : ['chats', roomId, 'messages', msg.id];
         try {
-          await deleteDoc(doc(db, ...colPath));
+          await deleteDoc(doc(db, ...path));
         } catch {
           window.showToast?.('error', 'Delete failed', 'Could not delete that message.');
         }
@@ -386,21 +433,26 @@ function selectChatRoom(room) {
 
   const feed = byId('discord-messages-feed');
   if (feed) {
-    feed.replaceChildren(el('p', 'discord-empty-hint', 'Loading conversation…'));
+    feed.replaceChildren(el('p', 'discord-empty-hint', 'Loading messages…'));
   }
 
-  if (!room.isProjectSync && currentUser && room.unread > 0) {
-    updateDoc(doc(db, 'chats', room.id), { [`unreadCounts.${currentUser.uid}`]: 0 }).catch(() => {});
+  if (room.kind === 'dm' && isSignedInUser() && room.unread > 0) {
+    const batch = writeBatch(db);
+    batch.update(doc(db, 'chats', room.id), { [`unreadCounts.${currentUser.uid}`]: 0 });
+    batch.commit().catch(() => {});
   }
 
-  const msgCol = room.isProjectSync
-    ? collection(db, 'projects', room.id, 'messages')
-    : collection(db, 'chats', room.id, 'messages');
+  const msgCol = room.kind === 'lobby'
+    ? collection(db, 'lobby_channels', room.id, 'messages')
+    : room.kind === 'squad'
+      ? collection(db, 'projects', room.id, 'messages')
+      : collection(db, 'chats', room.id, 'messages');
 
   stopMessages = onSnapshot(
     query(msgCol, orderBy('timestamp', 'asc'), limitToLast(60)),
     snap => { renderMessagesSnapshot(snap); },
-    () => {
+    err => {
+      console.warn('Chat listener error:', err?.code || err?.message);
       if (feed) feed.replaceChildren(el('p', 'discord-empty-hint', 'Messages unavailable. Check your sign-in or connection.'));
     }
   );
@@ -408,14 +460,19 @@ function selectChatRoom(room) {
 
 async function sendCurrentMessage(event) {
   if (event) event.preventDefault();
-  if (!currentUser || !activeRoom || !db) return;
+  if (!activeRoom || !db) return;
   const input = byId('discord-msg-input');
   const sendBtn = byId('discord-send-btn');
   const text = (input?.value || '').trim();
   if (!text) return;
 
-  const senderName = currentProfileName || currentUser.displayName || 'Campus Builder';
   const room = activeRoom;
+  if (room.kind !== 'lobby' && !isSignedInUser()) {
+    window.openAuthModal?.('signin');
+    return;
+  }
+
+  const senderName = getSenderDisplayName();
   const currentReply = replyDraft;
 
   if (sendBtn) sendBtn.disabled = true;
@@ -424,7 +481,19 @@ async function sendCurrentMessage(event) {
   renderReplyBanner();
 
   try {
-    if (room.isProjectSync) {
+    if (room.kind === 'lobby') {
+      const msgRef = doc(collection(db, 'lobby_channels', room.id, 'messages'));
+      await setDoc(msgRef, {
+        messageId: msgRef.id,
+        senderId: isSignedInUser() ? currentUser.uid : 'web-guest',
+        senderName,
+        messageText: text,
+        replyToId: currentReply?.id || null,
+        replyToText: currentReply ? currentReply.text.slice(0, 200) : null,
+        timestamp: serverTimestamp(),
+        clientTs: Date.now()
+      });
+    } else if (room.kind === 'squad') {
       const msgRef = doc(collection(db, 'projects', room.id, 'messages'));
       const payload = {
         text,
@@ -461,22 +530,30 @@ async function sendCurrentMessage(event) {
         replyToText: encryptedReply
       };
 
-      const roomUpdate = {
-        chatId: room.id,
-        lastMessage: encryptedText,
-        lastTimestamp: serverTimestamp(),
-        isGroup: Boolean(room.isGroup)
-      };
-      if (!room.isGroup && receiverId) {
-        roomUpdate.participants = [currentUser.uid, receiverId];
-      }
-
+      const roomSnap = await getDoc(chatRoomRef);
       const batch = writeBatch(db);
-      batch.set(chatRoomRef, roomUpdate, { merge: true });
-      for (const pUid of (room.participants || [])) {
-        if (pUid && pUid !== currentUser.uid) {
-          batch.set(chatRoomRef, { unreadCounts: { [pUid]: increment(1) } }, { merge: true });
+      if (!roomSnap.exists()) {
+        batch.set(chatRoomRef, {
+          chatId: room.id,
+          lastMessage: encryptedText,
+          lastTimestamp: serverTimestamp(),
+          isGroup: Boolean(room.isGroup),
+          participants: room.participants?.length ? room.participants : [currentUser.uid, receiverId].filter(Boolean),
+          unreadCounts: receiverId ? { [receiverId]: 1, [currentUser.uid]: 0 } : {}
+        });
+      } else {
+        const roomUpdate = {
+          chatId: room.id,
+          lastMessage: encryptedText,
+          lastTimestamp: serverTimestamp(),
+          isGroup: Boolean(room.isGroup)
+        };
+        for (const pUid of (room.participants || [])) {
+          if (pUid && pUid !== currentUser.uid) {
+            roomUpdate[`unreadCounts.${pUid}`] = increment(1);
+          }
         }
+        batch.update(chatRoomRef, roomUpdate);
       }
       batch.set(msgRef, msgData);
       await batch.commit();
@@ -493,17 +570,24 @@ async function sendCurrentMessage(event) {
 async function openNewDmPicker() {
   const panel = byId('discord-new-dm-panel');
   const listEl = byId('discord-user-picker-list');
-  if (!panel || !listEl || !db || !currentUser) return;
+  if (!panel || !listEl || !db || !isSignedInUser()) return;
   pickerOpen = !pickerOpen;
   panel.hidden = !pickerOpen;
   if (!pickerOpen) return;
 
   listEl.replaceChildren(el('p', 'discord-empty-hint', 'Loading campus students…'));
   try {
-    const snap = await getDocs(query(collection(db, 'users'), limit(50)));
+    const snap = await getDocs(query(collection(db, 'users'), limit(60)));
     directoryUsers = snap.docs
-      .map(d => ({ uid: d.id, ...d.data() }))
-      .filter(u => u.uid !== currentUser.uid && typeof u.name === 'string' && u.name.trim());
+      .map(d => {
+        const data = d.data();
+        return {
+          uid: d.id,
+          ...data,
+          displayLabel: data.name || data.displayName || data.username || data.email?.split('@')[0] || ''
+        };
+      })
+      .filter(u => u.uid !== currentUser.uid && u.displayLabel);
     renderUserPicker('');
   } catch {
     listEl.replaceChildren(el('p', 'discord-empty-hint', 'Could not load student directory.'));
@@ -515,8 +599,8 @@ function renderUserPicker(filterText) {
   if (!listEl) return;
   const q = (filterText || '').trim().toLowerCase();
   const matches = directoryUsers.filter(u =>
-    !q || (u.name || '').toLowerCase().includes(q) || (u.username || '').toLowerCase().includes(q) || (u.collegeName || '').toLowerCase().includes(q)
-  ).slice(0, 15);
+    !q || (u.displayLabel || '').toLowerCase().includes(q) || (u.username || '').toLowerCase().includes(q) || (u.collegeName || '').toLowerCase().includes(q)
+  ).slice(0, 18);
 
   listEl.replaceChildren();
   if (!matches.length) {
@@ -528,14 +612,14 @@ function renderUserPicker(filterText) {
     btn.type = 'button';
     btn.className = 'discord-picker-user';
     const meta = [u.username ? `@${u.username}` : '', u.collegeName || ''].filter(Boolean).join(' · ');
-    btn.append(el('strong', '', u.name), el('span', '', meta || 'Campus Student'));
+    btn.append(el('strong', '', u.displayLabel), el('span', '', meta || 'Campus Student'));
     btn.addEventListener('click', () => startDirectChat(u));
     listEl.append(btn);
   }
 }
 
 async function startDirectChat(targetUser) {
-  if (!currentUser || !db || !targetUser?.uid) return;
+  if (!isSignedInUser() || !db || !targetUser?.uid) return;
   const chatId = getDmChatId(currentUser.uid, targetUser.uid);
   const chatRef = doc(db, 'chats', chatId);
   try {
@@ -555,10 +639,10 @@ async function startDirectChat(targetUser) {
     if (panel) panel.hidden = true;
     selectChatRoom({
       id: chatId,
-      title: targetUser.name || 'Direct conversation',
+      kind: 'dm',
+      title: targetUser.displayLabel || targetUser.name || 'Direct conversation',
       subtitle: targetUser.collegeName || 'Direct Message',
       isGroup: false,
-      isProjectSync: false,
       participants: [currentUser.uid, targetUser.uid],
       preview: '',
       unread: 0
@@ -569,7 +653,7 @@ async function startDirectChat(targetUser) {
 }
 
 async function hydrateRooms(snap) {
-  if (!currentUser) return;
+  if (!isSignedInUser()) return;
   const uid = currentUser.uid;
   const rooms = await Promise.all(snap.docs
     .filter(item => /^[A-Za-z0-9_-]{1,128}$/.test(item.id))
@@ -596,10 +680,10 @@ async function hydrateRooms(snap) {
       const unreadVal = d.unreadCounts?.[uid];
       return {
         id: item.id,
+        kind: 'dm',
         title,
         subtitle,
         isGroup,
-        isProjectSync: false,
         participants,
         preview,
         unread: Number.isSafeInteger(unreadVal) && unreadVal > 0 ? unreadVal : 0,
@@ -617,9 +701,7 @@ async function hydrateRooms(snap) {
       pendingRoomId = null;
       selectChatRoom(match);
     }
-  } else if (!activeRoom && rooms.length) {
-    selectChatRoom(rooms[0]);
-  } else if (activeRoom && !activeRoom.isProjectSync) {
+  } else if (activeRoom?.kind === 'dm') {
     const updated = rooms.find(r => r.id === activeRoom.id);
     if (updated) {
       activeRoom = updated;
@@ -635,10 +717,10 @@ function hydrateSquadRooms(snap) {
       const d = item.data();
       return {
         id: item.id,
+        kind: 'squad',
         title: d.title,
         subtitle: d.hackathonName || 'Squad Channel',
         isGroup: true,
-        isProjectSync: true,
         participants: Array.isArray(d.members) ? d.members : [],
         preview: d.hackathonName ? `Squad · ${d.hackathonName}` : 'Team channel',
         unread: 0,
@@ -656,27 +738,27 @@ function hydrateSquadRooms(snap) {
   }
 }
 
-function cleanupChatWatchers() {
-  stopRooms?.(); stopSquads?.(); stopMessages?.();
-  stopRooms = stopSquads = stopMessages = null;
+function cleanupUserWatchers() {
+  stopRooms?.(); stopSquads?.();
+  stopRooms = stopSquads = null;
   dmRooms = [];
   squadRooms = [];
-  activeRoom = null;
-  replyDraft = null;
   currentProfileName = '';
+  pickerOpen = false;
+  const panel = byId('discord-new-dm-panel');
+  if (panel) panel.hidden = true;
 }
 
 function watchUserChats(user) {
-  cleanupChatWatchers();
+  cleanupUserWatchers();
   currentUser = user;
-  if (!user || user.isAnonymous) {
-    renderSignedOutState();
-    return;
+  renderSidebar();
+
+  if (!activeRoom || activeRoom.kind !== 'lobby') {
+    selectChatRoom(LOBBY_CHANNELS[0]);
   }
 
-  renderSignedInState();
-  updateRoomHeader();
-  renderReplyBanner();
+  if (!isSignedInUser()) return;
 
   resolveUserInfo(user.uid).then(info => {
     if (info?.name) currentProfileName = info.name;
@@ -685,10 +767,7 @@ function watchUserChats(user) {
   stopRooms = onSnapshot(
     query(collection(db, 'chats'), where('participants', 'array-contains', user.uid), limit(40)),
     snap => { if (!snap.metadata.fromCache) hydrateRooms(snap); },
-    () => {
-      const dmListEl = byId('discord-dm-list');
-      if (dmListEl) dmListEl.replaceChildren(el('p', 'discord-empty-hint', 'Conversations unavailable.'));
-    }
+    () => {}
   );
 
   stopSquads = onSnapshot(
@@ -732,14 +811,16 @@ function bindUiEvents() {
 
 async function initCampusChat() {
   bindUiEvents();
+  renderSidebar();
   try {
     const services = await firebaseServices();
     auth = services.auth;
     db = getFirestore(services.app);
+    selectChatRoom(LOBBY_CHANNELS[0]);
     stopAuth?.();
     stopAuth = onIdTokenChanged(auth, user => watchUserChats(user));
   } catch {
-    renderSignedOutState();
+    updateRoomHeader();
   }
 }
 

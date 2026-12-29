@@ -3646,16 +3646,9 @@
           <p id="companion-club-status" role="status"></p>
           <div id="companion-clubs" class="companion-clubs"></div>
           <section class="companion-connected" aria-labelledby="companion-connected-title">
-            <h3 id="companion-connected-title">Account activity</h3>
+            <h3 id="companion-connected-title">UniCoins wallet</h3>
             <p id="companion-wallet-status" role="status">Sign in to view your balance.</p>
             <div id="companion-wallet" hidden><span class="card-kicker">UniCoins · read-only balance</span><strong id="companion-balance" class="companion-balance"></strong><p class="companion-note">Transfers and rewards remain in the app.</p></div>
-            <div class="companion-activity-grid">
-              <div class="companion-subcard">
-                <div class="companion-top"><h3>Conversations</h3><button type="button" class="dashboard-btn dashboard-btn-primary" onclick="switchTab('chat')">Open Chat</button></div>
-                <p id="companion-chat-status" role="status"></p><div id="companion-chats" class="companion-list"></div>
-              </div>
-            </div>
-            <p class="companion-note">Conversations sync in real time between this web chat and the Android app.</p>
           </section>
           <p class="companion-note">Club management and participation remain in the Android app. Sign in with the same Firebase account on both devices.</p>
         </section>
@@ -3803,23 +3796,17 @@
       <section id="section-chat" class="tab-section">
         <div class="page-heading">
           <h2>Campus Chat</h2>
-          <p>Direct messages, group chats, and team squad channels synced live with the app.</p>
+          <p>Chat live in public campus channels, direct messages, and team squad rooms.</p>
         </div>
 
-        <div id="discord-chat-auth-gate" class="discord-auth-gate">
-          <h3>Sign in to open Campus Chat</h3>
-          <p>Connect with your Newton’s Lobby account to view your DMs, group rooms, and team channels in real time.</p>
-          <button type="button" class="dashboard-btn dashboard-btn-primary" onclick="openAuthModal('signin')">Sign in to Chat</button>
-        </div>
-
-        <div id="discord-chat-shell" class="discord-shell" hidden>
+        <div id="discord-chat-shell" class="discord-shell">
           <aside class="discord-sidebar" aria-label="Chat channels and direct messages">
             <div class="discord-sidebar-head">
               <div class="discord-sidebar-title-row">
-                <strong>Lobby Messages</strong>
-                <button type="button" id="discord-new-dm-btn" class="dashboard-btn dashboard-btn-primary">+ New DM</button>
+                <strong>Lobby Channels</strong>
+                <button type="button" id="discord-new-dm-btn" class="dashboard-btn dashboard-btn-primary" hidden>+ New DM</button>
               </div>
-              <input type="text" id="discord-channel-search" class="discord-search-input" placeholder="Search DMs or channels" aria-label="Search conversations">
+              <input type="text" id="discord-channel-search" class="discord-search-input" placeholder="Search channels or DMs" aria-label="Search conversations">
             </div>
 
             <div id="discord-new-dm-panel" class="discord-new-dm-panel" hidden>
@@ -3828,6 +3815,10 @@
             </div>
 
             <div class="discord-sidebar-scroll">
+              <div>
+                <p class="discord-group-label">Campus Channels</p>
+                <div id="discord-lobby-list" class="discord-channel-list"></div>
+              </div>
               <div>
                 <p class="discord-group-label">Direct Messages &amp; Groups</p>
                 <div id="discord-dm-list" class="discord-channel-list"></div>
@@ -3845,8 +3836,8 @@
                 <button type="button" id="discord-mobile-channels-btn" class="dashboard-btn discord-mobile-channels-btn">Channels</button>
                 <span class="discord-room-icon" id="discord-room-icon" aria-hidden="true">#</span>
                 <div style="min-width:0;">
-                  <h3 class="discord-room-title" id="discord-room-title">Select a conversation</h3>
-                  <p class="discord-room-meta" id="discord-room-meta">Pick a DM or channel from the sidebar.</p>
+                  <h3 class="discord-room-title" id="discord-room-title">general</h3>
+                  <p class="discord-room-meta" id="discord-room-meta">Open campus chat · Live with all builders</p>
                 </div>
               </div>
               <button type="button" class="dashboard-btn" onclick="switchTab('speedlink')">Video Call</button>
@@ -3860,8 +3851,8 @@
             </div>
 
             <form id="discord-composer-form" class="discord-composer">
-              <textarea id="discord-msg-input" class="discord-msg-input" rows="1" maxlength="4500" placeholder="Select a chat to start messaging…" aria-label="Write a message" disabled></textarea>
-              <button type="submit" id="discord-send-btn" class="dashboard-btn dashboard-btn-primary" disabled>Send</button>
+              <textarea id="discord-msg-input" class="discord-msg-input" rows="1" maxlength="4500" placeholder="Message #general…" aria-label="Write a message"></textarea>
+              <button type="submit" id="discord-send-btn" class="dashboard-btn dashboard-btn-primary">Send</button>
             </form>
           </div>
         </div>

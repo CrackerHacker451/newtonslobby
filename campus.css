@@ -1328,6 +1328,12 @@ body.spidey-deep-freeze .app-wrapper .cta-btn::after {
 }
 
 /* ── Discord-Style Campus Chat Section ── */
+.discord-auth-gate[hidden],
+.discord-shell[hidden],
+.discord-new-dm-panel[hidden],
+.discord-reply-bar[hidden] {
+  display: none !important;
+}
 .discord-auth-gate {
   padding: 2.25rem 1.5rem;
   border-radius: 20px;

@@ -3604,9 +3604,7 @@
             <button type="button" id="nav-corner-menu-btn" class="nav-corner-menu-btn" onclick="toggleCornerMenu()"
                     aria-label="More options" aria-expanded="false" aria-controls="nav-corner-dropdown">⋯</button>
             <div id="nav-corner-dropdown" class="nav-corner-dropdown hidden">
-              <a class="corner-item" href="https://github.com/CrackerHacker451/UniLink_v2">Android project</a>
               <button type="button" class="corner-item" onclick="openFounderModal()">About the founder</button>
-              <button type="button" class="corner-item" onclick="copyPlatformShareLink(); toggleCornerMenu(false)">Copy page link</button>
               <button type="button" class="corner-item" id="audio-toggle-btn" aria-pressed="false" onclick="toggleAudioFX()">Sound effects</button>
             </div>
           </div>
@@ -3618,8 +3616,8 @@
         <a class="nav-tab-btn" href="#teams" data-tab="teams">Teams</a>
         <a class="nav-tab-btn" href="#vault" data-tab="vault">Study Vault</a>
         <a class="nav-tab-btn" href="#copilot" data-tab="copilot">UniAI Copilot</a>
-        <a class="nav-tab-btn" href="#arena" data-tab="arena">DareDrop</a>
-        <a class="nav-tab-btn" href="#speedlink" data-tab="speedlink">SpeedLink</a>
+        <a class="nav-tab-btn" href="#chat" data-tab="chat">Chat</a>
+        <a class="nav-tab-btn" href="#speedlink" data-tab="speedlink">Video Call</a>
         <a class="nav-tab-btn" href="#safety" data-tab="safety">Safety</a>
       </nav>
     </header>
@@ -3653,15 +3651,11 @@
             <div id="companion-wallet" hidden><span class="card-kicker">UniCoins · read-only balance</span><strong id="companion-balance" class="companion-balance"></strong><p class="companion-note">Transfers and rewards remain in the app.</p></div>
             <div class="companion-activity-grid">
               <div class="companion-subcard">
-                <div class="companion-top"><h3>Notifications</h3><a class="dashboard-btn" href="newtonslobby://campus/notifications">Open inbox</a></div>
-                <p id="companion-inbox-status" role="status"></p><div id="companion-inbox" class="companion-list"></div>
-              </div>
-              <div class="companion-subcard">
-                <div class="companion-top"><h3>Conversations</h3><a class="dashboard-btn" href="newtonslobby://campus/messages">Open messages</a></div>
+                <div class="companion-top"><h3>Conversations</h3><button type="button" class="dashboard-btn dashboard-btn-primary" onclick="switchTab('chat')">Open Chat</button></div>
                 <p id="companion-chat-status" role="status"></p><div id="companion-chats" class="companion-list"></div>
               </div>
             </div>
-            <p class="companion-note">Private message text, attachments, sending and calls remain in Android until a secure cross-platform protocol is available.</p>
+            <p class="companion-note">Conversations sync in real time between this web chat and the Android app.</p>
           </section>
           <p class="companion-note">Club management and participation remain in the Android app. Sign in with the same Firebase account on both devices.</p>
         </section>
@@ -3804,39 +3798,73 @@
       </section>
 
       <!-- ══════════════════════════════════════════════════════════════════════
-       SECTION 3: DAREDROP ARENA (6 Official Competition Dares)
-       ══════════════════════════════════════════════════════════════════════ -->
-      <section id="section-arena" class="tab-section">
+           SECTION 3: DISCORD-STYLE CAMPUS CHAT (Synced with Android App)
+           ══════════════════════════════════════════════════════════════════════ -->
+      <section id="section-chat" class="tab-section">
         <div class="page-heading">
-          <h2>DareDrop</h2>
-          <p>Try a rotating challenge and submit a video with your account.</p>
+          <h2>Campus Chat</h2>
+          <p>Direct messages, group chats, and team squad channels synced live with the app.</p>
         </div>
 
-        <!-- Live 30-Min Rotating Dare Banner -->
-        <div class="arena-banner">
-          <h3 class="active-dare-title" id="active-dare-title">Loading Dare...</h3>
-          <p class="active-dare-desc" id="active-dare-desc">Calculating current 30-minute campus cycle...</p>
+        <div id="discord-chat-auth-gate" class="discord-auth-gate">
+          <h3>Sign in to open Campus Chat</h3>
+          <p>Connect with your Newton’s Lobby account to view your DMs, group rooms, and team channels in real time.</p>
+          <button type="button" class="dashboard-btn dashboard-btn-primary" onclick="openAuthModal('signin')">Sign in to Chat</button>
+        </div>
 
-          <div class="dare-timer-row">
-            <div class="dare-countdown-chip">
-              <span id="dare-countdown-text">Next Dare in 00:00</span>
+        <div id="discord-chat-shell" class="discord-shell" hidden>
+          <aside class="discord-sidebar" aria-label="Chat channels and direct messages">
+            <div class="discord-sidebar-head">
+              <div class="discord-sidebar-title-row">
+                <strong>Lobby Messages</strong>
+                <button type="button" id="discord-new-dm-btn" class="dashboard-btn dashboard-btn-primary">+ New DM</button>
+              </div>
+              <input type="text" id="discord-channel-search" class="discord-search-input" placeholder="Search DMs or channels" aria-label="Search conversations">
             </div>
+
+            <div id="discord-new-dm-panel" class="discord-new-dm-panel" hidden>
+              <input type="text" id="discord-user-search" class="discord-search-input" placeholder="Find a student by name or college" aria-label="Search students">
+              <div id="discord-user-picker-list" class="discord-user-picker-list"></div>
+            </div>
+
+            <div class="discord-sidebar-scroll">
+              <div>
+                <p class="discord-group-label">Direct Messages &amp; Groups</p>
+                <div id="discord-dm-list" class="discord-channel-list"></div>
+              </div>
+              <div>
+                <p class="discord-group-label">Team Channels</p>
+                <div id="discord-squad-list" class="discord-channel-list"></div>
+              </div>
+            </div>
+          </aside>
+
+          <div class="discord-main">
+            <header class="discord-header">
+              <div class="discord-header-left">
+                <button type="button" id="discord-mobile-channels-btn" class="dashboard-btn discord-mobile-channels-btn">Channels</button>
+                <span class="discord-room-icon" id="discord-room-icon" aria-hidden="true">#</span>
+                <div style="min-width:0;">
+                  <h3 class="discord-room-title" id="discord-room-title">Select a conversation</h3>
+                  <p class="discord-room-meta" id="discord-room-meta">Pick a DM or channel from the sidebar.</p>
+                </div>
+              </div>
+              <button type="button" class="dashboard-btn" onclick="switchTab('speedlink')">Video Call</button>
+            </header>
+
+            <div id="discord-messages-feed" class="discord-messages-feed" aria-live="polite"></div>
+
+            <div id="discord-reply-bar" class="discord-reply-bar" hidden>
+              <span id="discord-reply-preview"></span>
+              <button type="button" id="discord-reply-cancel" class="discord-msg-act-btn" aria-label="Cancel reply">✕</button>
+            </div>
+
+            <form id="discord-composer-form" class="discord-composer">
+              <textarea id="discord-msg-input" class="discord-msg-input" rows="1" maxlength="4500" placeholder="Select a chat to start messaging…" aria-label="Write a message" disabled></textarea>
+              <button type="submit" id="discord-send-btn" class="dashboard-btn dashboard-btn-primary" disabled>Send</button>
+            </form>
           </div>
-
-          <button class="submit-proof-btn" onclick="openProofModal()">
-            <span>Submit a video</span>
-          </button>
         </div>
-
-        <!-- 6 Official Competition Dares Grid -->
-        <h3 class="section-subtitle">
-          Challenges in rotation
-        </h3>
-
-        <div class="dares-grid" id="dares-grid">
-          <!-- Populated by JS -->
-        </div>
-
       </section>
 
       <!-- ══════════════════════════════════════════════════════════════════════
@@ -3876,12 +3904,12 @@
       </section>
 
       <!-- ══════════════════════════════════════════════════════════════════════
-           SECTION 5: SPEEDLINK 1080p WEBRTC VIDEO & SQUAD ROOM
+           SECTION 5: VIDEO CALL (WhatsApp PiP Stage + Side Live Chat)
            ══════════════════════════════════════════════════════════════════════ -->
       <section id="section-speedlink" class="tab-section">
         <div class="page-heading">
-          <h2>SpeedLink</h2>
-          <p>Live peer-to-peer WebRTC video, screen share, and real-time chat with online campus builders.</p>
+          <h2>Video Call</h2>
+          <p>Live 1-on-1 campus video call with floating self-preview and side-by-side chat.</p>
         </div>
 
         <div class="intent-filters-bar">
@@ -3891,75 +3919,76 @@
           <button type="button" class="intent-chip" onclick="setMatchFilter('study', this)">Study partners</button>
         </div>
 
-        <!-- Speedlink Video Call Room -->
-        <div class="video-room-container">
-          <!-- Local User Tile -->
-          <div class="video-tile" id="local-video-tile">
-            <video id="local-video" autoplay playsinline muted></video>
-            <div class="video-tile-fallback" id="local-fallback">
-              <p>Camera is off</p>
-              <button type="button" id="btn-enable-camera" class="dashboard-btn dashboard-btn-primary" onclick="startWebcam()">Enable camera</button>
+        <div class="video-call-workspace">
+          <div class="video-stage-column">
+            <!-- WhatsApp-style PiP Stage: Large Remote Screen + Floating Small Self Preview -->
+            <div class="video-room-container whatsapp-pip-stage">
+              <div class="video-tile video-tile-remote" id="remote-video-tile">
+                <video id="remote-video" autoplay playsinline style="display:none;"></video>
+                <div class="video-tile-fallback" id="remote-fallback" style="z-index: 2; position:relative;">
+                  <div class="avatar-circle" style="background: rgba(147, 197, 253, 0.14); border: 1px solid rgba(147, 197, 253, 0.3);" id="remote-avatar">👤</div>
+                  <div style="font-size: 1.05rem; font-weight: 700; color: #fff;" id="remote-partner-name">No user online</div>
+                  <div style="font-size: 0.84rem; color: var(--c-cyan);" id="remote-partner-college">No active user is online right now</div>
+                  <button type="button" id="btn-speed-play-remote" class="dashboard-btn dashboard-btn-primary" onclick="playRemoteSpeedVideo()" style="display:none;" hidden>Play remote video/audio</button>
+                  <button type="button" id="btn-speed-signin" class="dashboard-btn dashboard-btn-primary" style="margin-top:0.25rem;" onclick="openAuthModal('signin', () => enterSpeedLinkRoom())" hidden>Sign in to go live</button>
+                </div>
+                <div class="video-overlay-info" id="remote-status-badge" style="z-index: 3;">
+                  <span>No user online</span>
+                </div>
+              </div>
+
+              <div class="video-tile video-tile-local-pip" id="local-video-tile">
+                <video id="local-video" autoplay playsinline muted></video>
+                <div class="video-tile-fallback" id="local-fallback">
+                  <p>Camera off</p>
+                  <button type="button" id="btn-enable-camera" class="dashboard-btn dashboard-btn-primary" onclick="startWebcam()">Enable</button>
+                </div>
+                <div class="video-overlay-info">
+                  <span>You</span>
+                </div>
+              </div>
             </div>
-            <div class="video-overlay-info">
-              <span>Local preview</span>
+
+            <!-- Video Controls Bar -->
+            <div class="video-controls-bar">
+              <button type="button" class="vid-ctrl-btn" id="btn-mute-mic" onclick="toggleMic()" aria-label="Mute microphone" aria-pressed="false" disabled>🎤</button>
+              <button type="button" class="vid-ctrl-btn" id="btn-toggle-cam" onclick="toggleCam()" aria-label="Pause camera" aria-pressed="false" disabled>📹</button>
+              <button type="button" class="vid-ctrl-btn" id="btn-screen-share" onclick="toggleScreenShare()" aria-pressed="false" style="width: auto; padding: 0 1rem; border-radius: var(--radius-full); font-size: 0.85rem; gap: 0.35rem;">Share screen</button>
+              <button type="button" class="vid-ctrl-btn vid-ctrl-next" id="btn-find-match" onclick="nextSpeedMatch()">
+                <span>Find live peer</span>
+              </button>
+              <button type="button" class="vid-ctrl-btn vid-ctrl-end" id="btn-stop-preview" onclick="endSpeedCall()" aria-label="End call and stop camera" disabled>■</button>
+            </div>
+
+            <div class="reactions-bar">
+              <button type="button" class="reaction-btn" onclick="sendVideoReaction('🔥')" title="Fire">🔥</button>
+              <button type="button" class="reaction-btn" onclick="sendVideoReaction('💡')" title="Genius">💡</button>
+              <button type="button" class="reaction-btn" onclick="sendVideoReaction('🚀')" title="Rocket">🚀</button>
+              <button type="button" class="reaction-btn" onclick="sendVideoReaction('👏')" title="Applause">👏</button>
+              <button type="button" class="reaction-btn" onclick="sendVideoReaction('🤝')" title="Collab">🤝</button>
             </div>
           </div>
 
-          <!-- Remote Partner Tile -->
-          <div class="video-tile" id="remote-video-tile">
-            <video id="remote-video" autoplay playsinline style="display:none;"></video>
-            <div class="video-tile-fallback" id="remote-fallback" style="z-index: 2; position:relative;">
-              <div class="avatar-circle" style="background: rgba(147, 197, 253, 0.14); border: 1px solid rgba(147, 197, 253, 0.3);" id="remote-avatar">👤</div>
-              <div style="font-size: 0.98rem; font-weight: 700; color: #fff;" id="remote-partner-name">No user online</div>
-              <div style="font-size: 0.8rem; color: var(--c-cyan);" id="remote-partner-college">No active user is online right now</div>
-              <button type="button" id="btn-speed-play-remote" class="dashboard-btn dashboard-btn-primary" onclick="playRemoteSpeedVideo()" style="display:none;" hidden>Play remote video/audio</button>
-              <button type="button" id="btn-speed-signin" class="dashboard-btn dashboard-btn-primary" style="margin-top:0.25rem;" onclick="openAuthModal('signin', () => enterSpeedLinkRoom())" hidden>Sign in to go live</button>
+          <aside class="speedlink-chat-card video-side-chat" aria-label="In-call live chat">
+            <div class="chat-heading" style="display:flex; align-items:center; justify-content:space-between; gap:0.75rem;">
+              <span>Live call chat</span>
+              <span id="speed-chat-status" style="font-size:0.74rem; color:var(--c-text-muted); font-weight:600;">No user online</span>
             </div>
-            <div class="video-overlay-info" id="remote-status-badge" style="z-index: 3;">
-              <span>No user online</span>
+            <div class="quick-chat-row">
+              <button type="button" class="quick-chip" onclick="sendQuickChat('Let\'s collab on GitHub! 🚀')">Collab?</button>
+              <button type="button" class="quick-chip" onclick="sendQuickChat('What\'s your tech stack? 💻')">Tech stack?</button>
+              <button type="button" class="quick-chip" onclick="sendQuickChat('Want to squad up for a hackathon? 🏆')">Squad up?</button>
             </div>
-          </div>
-        </div>
-
-        <!-- Video Controls Bar -->
-        <div class="video-controls-bar">
-          <button type="button" class="vid-ctrl-btn" id="btn-mute-mic" onclick="toggleMic()" aria-label="Mute microphone" aria-pressed="false" disabled>🎤</button>
-          <button type="button" class="vid-ctrl-btn" id="btn-toggle-cam" onclick="toggleCam()" aria-label="Pause camera" aria-pressed="false" disabled>📹</button>
-          <button type="button" class="vid-ctrl-btn" id="btn-screen-share" onclick="toggleScreenShare()" aria-pressed="false" style="width: auto; padding: 0 1rem; border-radius: var(--radius-full); font-size: 0.85rem; gap: 0.35rem;">Share screen</button>
-          <button type="button" class="vid-ctrl-btn vid-ctrl-next" id="btn-find-match" onclick="nextSpeedMatch()">
-            <span>Find live peer</span>
-          </button>
-          <button type="button" class="vid-ctrl-btn vid-ctrl-end" id="btn-stop-preview" onclick="endSpeedCall()" aria-label="End call and stop camera" disabled>■</button>
-        </div>
-
-        <div class="reactions-bar">
-          <button type="button" class="reaction-btn" onclick="sendVideoReaction('🔥')" title="Fire">🔥</button>
-          <button type="button" class="reaction-btn" onclick="sendVideoReaction('💡')" title="Genius">💡</button>
-          <button type="button" class="reaction-btn" onclick="sendVideoReaction('🚀')" title="Rocket">🚀</button>
-          <button type="button" class="reaction-btn" onclick="sendVideoReaction('👏')" title="Applause">👏</button>
-          <button type="button" class="reaction-btn" onclick="sendVideoReaction('🤝')" title="Collab">🤝</button>
-        </div>
-
-        <div class="speedlink-chat-card" style="margin-top: 1.5rem;">
-          <div class="chat-heading" style="display:flex; align-items:center; justify-content:space-between; gap:0.75rem;">
-            <span>Live peer chat</span>
-            <span id="speed-chat-status" style="font-size:0.74rem; color:var(--c-text-muted); font-weight:600;">No user online</span>
-          </div>
-          <div class="quick-chat-row">
-            <button type="button" class="quick-chip" onclick="sendQuickChat('Let\'s collab on GitHub! 🚀')">Let's collab on GitHub!</button>
-            <button type="button" class="quick-chip" onclick="sendQuickChat('What\'s your tech stack? 💻')">What's your tech stack?</button>
-            <button type="button" class="quick-chip" onclick="sendQuickChat('Want to squad up for a hackathon? 🏆')">Squad up?</button>
-            <button type="button" class="quick-chip" onclick="sendQuickChat('Share your project idea 💡')">Share project idea</button>
-          </div>
-          <div class="chat-messages-box" id="speed-chat-box">
-            <div class="chat-bubble peer">
-              No user online. Click <strong>Find live peer</strong> to match when an active builder joins.
+            <div class="chat-messages-box" id="speed-chat-box">
+              <div class="chat-bubble peer">
+                No user online. Click <strong>Find live peer</strong> to connect and chat while on video.
+              </div>
             </div>
-          </div>
-          <div class="chat-input-row">
-            <input type="text" id="speed-chat-input" class="chat-input-field" aria-label="Message connected peer" placeholder="Connect to chat…" onkeydown="if(event.key==='Enter') sendSpeedChat()" disabled>
-            <button type="button" id="btn-speed-send" class="chat-send-btn" onclick="sendSpeedChat()" disabled>Send</button>
-          </div>
+            <div class="chat-input-row">
+              <input type="text" id="speed-chat-input" class="chat-input-field" aria-label="Message connected peer" placeholder="Connect to chat…" onkeydown="if(event.key==='Enter') sendSpeedChat()" disabled>
+              <button type="button" id="btn-speed-send" class="chat-send-btn" onclick="sendSpeedChat()" disabled>Send</button>
+            </div>
+          </aside>
         </div>
       </section>
 
@@ -4220,29 +4249,6 @@
           <span>📄 Pass PDF</span>
         </button>
       </div>
-    </div>
-  </div>
-
-  <div class="modal-backdrop" id="modal-proof">
-    <div class="modal-box">
-      <button class="modal-close-btn" onclick="closeModal('modal-proof')">✕</button>
-      <h3 class="modal-title">Submit a challenge video</h3>
-      <p class="modal-subtitle" id="proof-challenge"></p>
-      <form class="proof-upload-form" onsubmit="submitProofVideo(event)">
-        <label class="video-file-label">Video file
-          <input type="file" id="proof-video-file" class="cyber-input"
-                 aria-describedby="proof-file-help" accept=".mp4,.mov,.webm,video/mp4,video/quicktime,video/webm"
-                 onchange="previewProofVideo(event)">
-        </label>
-        <p id="proof-file-help">MP4, MOV, or WebM up to 100 MB. Sign in with a verified email to upload.</p>
-        <div class="proof-upload-actions">
-          <button type="submit" class="dashboard-btn dashboard-btn-primary" id="proof-upload-button" disabled>Upload video</button>
-          <button type="button" class="dashboard-btn" id="proof-cancel-button" onclick="cancelProofUpload()" hidden>Cancel upload</button>
-        </div>
-        <progress id="proof-upload-progress" max="100" aria-label="Video upload progress" hidden></progress>
-        <p id="proof-upload-status" role="status"></p>
-      </form>
-      <video id="proof-recorded-video" class="proof-preview" controls playsinline preload="metadata" hidden></video>
     </div>
   </div>
 
@@ -4981,94 +4987,7 @@
     }
 
     /* ──────────────────────────────────────────────────────────────────────
-       7. DAREDROP ARENA (6 Official Competition Dares & 30-min Auto-Rotation)
-       ────────────────────────────────────────────────────────────────────── */
-    const OFFICIAL_DARES = [
-      {
-        id: 1,
-        title: "NPC Challenge",
-        desc: "Act like a video game NPC for 30s."
-      },
-      {
-        id: 2,
-        title: "Developer Face Challenge",
-        desc: "Recreate reaction when code crashes."
-      },
-      {
-        id: 3,
-        title: "Victory Dance",
-        desc: "10-second $10M raise dance."
-      },
-      {
-        id: 4,
-        title: "ETHGlobal Meme",
-        desc: "Create a funny ETHGlobal Mumbai meme."
-      },
-      {
-        id: 5,
-        title: "Funny Startup Slogan",
-        desc: "Pitch a hilarious startup slogan."
-      },
-      {
-        id: 6,
-        title: "Find a Developer",
-        desc: "Introduce yourself to a developer from another college."
-      }
-    ];
-
-    let activeDareIndex = -1;
-    let selectedDare;
-
-    function renderDaresGrid(currentIndex) {
-      const grid = document.getElementById('dares-grid');
-      grid.innerHTML = OFFICIAL_DARES.map((dare, idx) => `
-        <button class="dare-card ${idx === currentIndex ? 'current' : ''}" type="button" aria-pressed="${idx === currentIndex}" onclick="selectDare(${idx})">
-          <span class="dare-num-badge">DARE 0${dare.id} • ${idx === currentIndex ? 'ACTIVE NOW' : 'IN ROTATION'}</span>
-          <span class="dare-card-title">${dare.title}</span>
-          <span class="dare-card-desc">${dare.desc}</span>
-        </button>
-      `).join('');
-    }
-
-    function selectDare(idx) {
-      const dare = OFFICIAL_DARES[idx];
-      selectedDare = dare;
-      document.querySelectorAll('#dares-grid .dare-card').forEach((button, index) => {
-        button.setAttribute('aria-pressed', String(idx === index));
-      });
-      document.getElementById('active-dare-title').textContent = `Dare #0${dare.id}: ${dare.title}`;
-      document.getElementById('active-dare-desc').textContent = dare.desc;
-    }
-
-    function updateDareRotation() {
-      const now = new Date();
-      const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
-      const diffMs = now - midnight;
-      const totalMinutes = Math.floor(diffMs / 60000);
-      const current30MinWindow = Math.floor(totalMinutes / 30);
-      const dareIndex = current30MinWindow % OFFICIAL_DARES.length;
-
-      if (activeDareIndex !== dareIndex) {
-        activeDareIndex = dareIndex;
-        renderDaresGrid(dareIndex);
-        selectDare(dareIndex);
-      }
-
-      const msIntoCurrentWindow = diffMs % (30 * 60 * 1000);
-      const msRemaining = (30 * 60 * 1000) - msIntoCurrentWindow;
-      const remSec = Math.floor((msRemaining / 1000) % 60);
-      const remMin = Math.floor(msRemaining / 60000);
-
-      const formattedMin = String(remMin).padStart(2, '0');
-      const formattedSec = String(remSec).padStart(2, '0');
-      document.getElementById('dare-countdown-text').textContent = `Next Dare in ${formattedMin}:${formattedSec}`;
-    }
-
-    setInterval(updateDareRotation, 1000);
-    updateDareRotation();
-
-    /* ──────────────────────────────────────────────────────────────────────
-       8. CAMPUS STUDY VAULT (Arkiv Network DB-Chain & Swarm Storage)
+       7. CAMPUS STUDY VAULT (Arkiv Network DB-Chain & Swarm Storage)
        ────────────────────────────────────────────────────────────────────── */
     const VAULT_ITEMS = [
       {
@@ -6635,7 +6554,6 @@
       modal.classList.remove('active');
       modal.inert = false;
       if (modalId === 'modal-pdf') clearPdfPreview();
-      if (modalId === 'modal-proof') resetProofUpload();
       if (modalId === 'modal-auth') {
         afterSignIn = null;
         document.getElementById('account-form').elements.password.value = '';
@@ -6682,11 +6600,6 @@
       }
     });
 
-    function openProofModal() {
-      proofDare = selectedDare;
-      document.getElementById('proof-challenge').textContent = proofDare.title;
-      openModal('modal-proof');
-    }
     function openTermsModal() { showToast('info', 'Campus Terms', 'Adhere to university honor codes, respectful squad conduct, and academic integrity.'); }
 
 
@@ -8986,9 +8899,6 @@
     function applyAccount(user) {
       const previousUid = currentUser?.uid;
       currentUser = user;
-      if (previousUid && previousUid !== user?.uid) {
-        resetProofUpload();
-      }
       renderAuthUI();
       if (!accountBusy && previousUid !== user?.uid && document.getElementById('modal-auth').classList.contains('active')) {
         setAccountView(user ? user.emailVerified ? 'profile' : 'verify' : 'signin');
@@ -9625,17 +9535,6 @@
     }
     window.copyFounderBio = copyFounderBio;
 
-    function copyPlatformShareLink() {
-      playAudio('click');
-      const url = location.href;
-      navigator.clipboard.writeText(url).then(() => {
-        showToast('success', 'Link Copied 📋', 'Platform invite link copied to clipboard.');
-      }).catch(() => {
-        showToast('info', 'Newton\'s Lobby', url);
-      });
-    }
-    window.copyPlatformShareLink = copyPlatformShareLink;
-
     function toggleCornerMenu(forceState) {
       const menu = document.getElementById('nav-corner-dropdown');
       const button = document.getElementById('nav-corner-menu-btn');
@@ -9647,134 +9546,6 @@
     document.addEventListener('click', event => {
       if (!event.target.closest('.nav-corner-container')) toggleCornerMenu(false);
     });
-
-    const PROOF_SIZE_LIMIT = 100 * 1024 * 1024;
-    const PROOF_VIDEO_TYPES = { mp4: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm' };
-    const proofInput = document.getElementById('proof-video-file');
-    const proofPlayer = document.getElementById('proof-recorded-video');
-    const proofUploadButton = document.getElementById('proof-upload-button');
-    const proofCancelButton = document.getElementById('proof-cancel-button');
-    const proofProgress = document.getElementById('proof-upload-progress');
-    const proofStatus = document.getElementById('proof-upload-status');
-    let proofDare;
-    let proofSelection = null;
-    let proofVideoUrl = null;
-    let proofUpload = null;
-
-    function clearProofPreview() {
-      if (!proofVideoUrl) return;
-      proofPlayer.pause();
-      proofPlayer.removeAttribute('src');
-      proofPlayer.load();
-      proofPlayer.hidden = true;
-      URL.revokeObjectURL(proofVideoUrl);
-      proofVideoUrl = null;
-    }
-
-    function setProofUploadControls() {
-      proofInput.disabled = Boolean(proofUpload);
-      proofUploadButton.disabled = Boolean(proofUpload) || !proofSelection;
-      proofCancelButton.hidden = !proofUpload;
-      proofProgress.hidden = !proofUpload;
-    }
-
-    function resetProofUpload() {
-      proofUpload?.abort();
-      proofUpload = null;
-      proofSelection = null;
-      proofInput.value = '';
-      proofStatus.textContent = '';
-      clearProofPreview();
-      setProofUploadControls();
-    }
-
-    function previewProofVideo(event) {
-      clearProofPreview();
-      proofSelection = null;
-      proofStatus.textContent = '';
-      const file = event.target.files[0];
-      if (file) {
-        const extension = file.name.split('.').pop().toLowerCase();
-        const contentType = Object.hasOwn(PROOF_VIDEO_TYPES, extension) ? PROOF_VIDEO_TYPES[extension] : null;
-        if (!contentType || file.size === 0 || file.size > PROOF_SIZE_LIMIT) {
-          proofInput.value = '';
-          proofStatus.textContent = 'Choose a non-empty MP4, MOV, or WebM file up to 100 MB.';
-        } else {
-          proofSelection = { file, contentType, entryId: crypto.randomUUID() };
-          proofVideoUrl = URL.createObjectURL(file);
-          proofPlayer.src = proofVideoUrl;
-          proofPlayer.hidden = false;
-        }
-      }
-      setProofUploadControls();
-    }
-
-    proofPlayer.addEventListener('error', () => {
-      if (proofPlayer.hasAttribute('src')) {
-        showToast('info', 'Preview unavailable', 'This browser cannot play the preview. You can still upload the selected file.');
-      }
-    });
-
-    function cancelProofUpload() {
-      proofUpload?.abort();
-      proofUpload = null;
-      proofStatus.textContent = 'Upload canceled. Your file is still selected.';
-      setProofUploadControls();
-      proofUploadButton.focus();
-    }
-
-    async function submitProofVideo(event) {
-      event.preventDefault();
-      if (proofUpload || !proofSelection) return;
-      if (!getActiveUser()) {
-        openAuthModal('signin');
-        return;
-      }
-
-      const controller = new AbortController();
-      proofUpload = controller;
-      const { file, contentType, entryId } = proofSelection;
-      const dareId = proofDare.id;
-      proofProgress.removeAttribute('value');
-      proofStatus.textContent = 'Connecting to DareDrop…';
-      setProofUploadControls();
-      proofCancelButton.focus();
-
-      try {
-        const { uploadChallengeVideo } = await import('./daredrop-upload.js');
-        await uploadChallengeVideo({
-          file, contentType, dareId, entryId,
-          signal: controller.signal,
-          onProgress: fraction => {
-            if (proofUpload !== controller) return;
-            const percent = Math.floor(fraction * 100);
-            proofProgress.value = percent;
-            proofStatus.textContent = fraction < 1 ? `Uploading video… ${percent}%` : 'Finishing upload…';
-          }
-        });
-        if (proofUpload !== controller) return;
-        proofSelection = null;
-        proofStatus.textContent = `Video uploaded. Entry ID: ${entryId}`;
-      } catch (error) {
-        if (proofUpload !== controller) return;
-        if (error.code === 'daredrop/sign-in-required') {
-          proofStatus.textContent = 'Sign in with a verified email to upload.';
-          return;
-        }
-        const unavailable = ['daredrop/unavailable', 'storage/bucket-not-found', 'storage/project-not-found', 'storage/object-not-found',
-          'auth/operation-not-allowed', 'auth/admin-restricted-operation'].includes(error.code);
-        proofStatus.textContent = unavailable
-          ? 'DareDrop uploads are unavailable right now. Your video is still selected.'
-          : 'The video could not upload. Check your connection and try again.';
-      } finally {
-        if (proofUpload === controller) {
-          proofUpload = null;
-          setProofUploadControls();
-          if (proofSelection) proofUploadButton.focus();
-          else proofInput.focus();
-        }
-      }
-    }
 
     // Close modals on clicking or tapping backdrop
     window.addEventListener('click', (e) => {
@@ -9806,12 +9577,12 @@
         switchTab('vault');
         return;
       }
-      if (lower.startsWith('/arena') || lower.startsWith('/daredrop')) {
+      if (lower.startsWith('/chat') || lower.startsWith('/messages')) {
         input.value = '';
-        switchTab('arena');
+        switchTab('chat');
         return;
       }
-      if (lower.startsWith('/speedlink')) {
+      if (lower.startsWith('/speedlink') || lower.startsWith('/video')) {
         input.value = '';
         switchTab('speedlink');
         return;
@@ -9917,6 +9688,7 @@
   </script>
 
   <link rel="stylesheet" href="companion.css">
+  <script type="module" src="campus-chat.js"></script>
   <script type="module" src="campus-companion.js"></script>
 </body>
 </html>

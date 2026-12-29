@@ -1,28 +1,28 @@
 import { onIdTokenChanged } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
-import { collection, doc, getFirestore, limit, onSnapshot, orderBy, query, updateDoc, where } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+import { collection, doc, getFirestore, limit, onSnapshot, query, where } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
 import { firebaseServices } from './firebase-services.js';
+import { decryptChatText } from './campus-chat.js';
 
 const byId = id => document.getElementById(id);
 const status = byId('companion-status');
 const profile = byId('companion-profile');
 const clubStatus = byId('companion-club-status');
 const clubList = byId('companion-clubs');
-let disposeProfile, disposeClubs, disposeAuth, disposeInbox, disposeChats;
-const inbox = byId('companion-inbox'), chats = byId('companion-chats');
-const inboxStatus = byId('companion-inbox-status'), chatStatus = byId('companion-chat-status');
+let disposeProfile, disposeClubs, disposeAuth, disposeChats;
+const chats = byId('companion-chats');
+const chatStatus = byId('companion-chat-status');
 const wallet = byId('companion-wallet'), walletStatus = byId('companion-wallet-status');
 let activeUid = null, generation = 0, starting = false;
 
 function clear() {
   generation++;
   disposeProfile?.(); disposeClubs?.();
-  disposeInbox?.(); disposeChats?.();
-  disposeProfile = disposeClubs = disposeInbox = disposeChats = undefined;
-  inbox.replaceChildren(); chats.replaceChildren();
+  disposeChats?.();
+  disposeProfile = disposeClubs = disposeChats = undefined;
+  chats.replaceChildren();
   wallet.hidden = true;
   byId('companion-balance').textContent = '';
   walletStatus.textContent = 'Sign in to view your balance.';
-  inboxStatus.textContent = 'Sign in to view notifications.';
   chatStatus.textContent = 'Sign in to view conversations.';
   activeUid = null;
   profile.hidden = true;
@@ -49,54 +49,36 @@ function showClubs(snapshot) {
   clubStatus.textContent = snapshot.metadata.fromCache ? 'Cached club results; reconnect to refresh.'
     : nodes.length === 100 ? 'Showing up to 100 active clubs.' : nodes.length ? nodes.length + ' active clubs' : 'No active clubs yet.';
 }
-function renderInbox(db, user, snap, current) {
-  if (!current()) return;
-  // Never render a cached inbox after a change of identity.
-  if (snap.metadata.fromCache) {
-    inbox.replaceChildren(); inboxStatus.textContent = 'Waiting for server-confirmed notifications…'; return;
-  }
-  const nodes = snap.docs.map(item => {
-    const d = item.data(), row = document.createElement('article');
-    row.className = 'companion-list-row';
-    const content = document.createElement('div');
-    const read = d.isRead === true || d.read === true;
-    content.append(textNode('strong', typeof d.title === 'string' ? d.title.slice(0,160) : 'Notification'),
-      textNode('p', typeof d.message === 'string' ? d.message.slice(0,500) : ''),
-      textNode('small', read ? 'Read' : 'Unread'));
-    row.append(content);
-    if (!read) {
-      const button = document.createElement('button');
-      button.type = 'button'; button.className = 'dashboard-btn'; button.textContent = 'Mark read';
-      button.addEventListener('click', async () => {
-        if (!current()) return;
-        button.disabled = true;
-        try { await updateDoc(doc(db,'users',user.uid,'notifications',item.id),{isRead:true}); }
-        catch { if (current()) { button.disabled = false; inboxStatus.textContent = 'Could not mark read. Retry when connected.'; } }
-      });
-      row.append(button);
-    }
-    return row;
-  });
-  inbox.replaceChildren(...nodes);
-  inboxStatus.textContent = nodes.length ? 'Latest ' + nodes.length + ' notifications' : 'No notifications yet.';
-}
-function renderChats(user, snap, current) {
+async function renderChats(user, snap, current) {
   if (!current()) return;
   if (snap.metadata.fromCache) {
     chats.replaceChildren(); chatStatus.textContent = 'Waiting for server-confirmed conversations…'; return;
   }
-  const nodes = snap.docs.filter(item => /^[A-Za-z0-9_-]{1,128}$/.test(item.id)).map(item => {
+  const validDocs = snap.docs.filter(item => /^[A-Za-z0-9_-]{1,128}$/.test(item.id));
+  const nodes = await Promise.all(validDocs.map(async item => {
     const d = item.data(), row = document.createElement('article'), content = document.createElement('div');
     row.className = 'companion-list-row';
     const group = d.isGroup === true;
     const unread = d.unreadCounts?.[user.uid];
-    content.append(textNode('strong', group && typeof d.groupName === 'string' && d.groupName ? d.groupName.slice(0,100) : group ? 'Group conversation' : 'Direct conversation'),
-      textNode('p', Number.isSafeInteger(unread) && unread > 0 ? unread + ' unread' : 'Open in Android to read and reply'));
-    const link = document.createElement('a');
-    link.className = 'dashboard-btn'; link.textContent = 'Open chat'; link.href = 'newtonslobby://campus/chat/' + encodeURIComponent(item.id);
-    row.append(content,link);
+    const lastPreview = typeof d.lastMessage === 'string' && d.lastMessage
+      ? await decryptChatText(d.lastMessage, item.id)
+      : 'Open web chat to read and reply';
+    const subtitle = Number.isSafeInteger(unread) && unread > 0
+      ? `${unread} unread · ${lastPreview}`
+      : lastPreview;
+    content.append(
+      textNode('strong', group && typeof d.groupName === 'string' && d.groupName ? d.groupName.slice(0, 100) : group ? 'Group conversation' : 'Direct conversation'),
+      textNode('p', subtitle.slice(0, 120))
+    );
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'dashboard-btn dashboard-btn-primary';
+    btn.textContent = 'Open chat';
+    btn.addEventListener('click', () => window.openCampusChat?.(item.id));
+    row.append(content, btn);
     return row;
-  });
+  }));
+  if (!current()) return;
   chats.replaceChildren(...nodes);
   chatStatus.textContent = nodes.length ? 'Showing up to 30 of your conversations.' : 'No conversations found.';
 }
@@ -113,12 +95,7 @@ function watch(db, user) {
   status.textContent = 'Loading your shared profile…';
   clubStatus.textContent = 'Loading active clubs…';
   walletStatus.textContent = 'Loading balance…';
-  inboxStatus.textContent = 'Loading notifications…';
   chatStatus.textContent = 'Loading conversations…';
-  disposeInbox = onSnapshot(query(collection(db,'users',user.uid,'notifications'), orderBy('timestamp','desc'),limit(30)),
-    {includeMetadataChanges:true}, snap => renderInbox(db,user,snap,current), () => {
-      if (current()) { inbox.replaceChildren(); inboxStatus.textContent = 'Inbox unavailable.'; }
-    });
   disposeChats = onSnapshot(query(collection(db,'chats'),where('participants','array-contains',user.uid),limit(30)),
     {includeMetadataChanges:true}, snap => renderChats(user,snap,current), () => {
       if (current()) { chats.replaceChildren(); chatStatus.textContent = 'Conversation list unavailable.'; }

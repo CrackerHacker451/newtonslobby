@@ -1331,7 +1331,8 @@ body.spidey-deep-freeze .app-wrapper .cta-btn::after {
 .discord-auth-gate[hidden],
 .discord-shell[hidden],
 .discord-new-dm-panel[hidden],
-.discord-reply-bar[hidden] {
+.discord-reply-bar[hidden],
+#discord-new-dm-btn[hidden] {
   display: none !important;
 }
 .discord-auth-gate {

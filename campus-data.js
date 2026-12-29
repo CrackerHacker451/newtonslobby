@@ -127,6 +127,20 @@ export async function connectCampus(onUserChanged) {
         return 'joined';
       });
     },
+    completeTeam(teamId) {
+      const uid = auth.currentUser?.uid;
+      if (!uid) return Promise.resolve('unauthenticated');
+      return runTransaction(db, async transaction => {
+        const target = doc(projects, teamId);
+        const snapshot = await transaction.get(target);
+        if (!snapshot.exists()) return 'missing';
+        const project = snapshot.data();
+        if (project.ownerId !== uid) return 'forbidden';
+        if (String(project.status).toLowerCase() === 'completed') return 'completed';
+        transaction.update(target, { status: 'Completed', progress: 100 });
+        return 'completed';
+      });
+    },
     isSignedIn: () => Boolean(auth.currentUser),
     speedlink: {
       watchQueue(onPeers, onError) {
@@ -422,7 +436,7 @@ function toCampusTeam(snapshot) {
   const project = snapshot.data();
   if (typeof project.title !== 'string' || !project.title.trim() ||
       typeof project.ownerId !== 'string' || !project.ownerId ||
-      !Array.isArray(project.members) || (typeof project.status === 'string' && project.status.toLowerCase() === 'completed')) {
+      !Array.isArray(project.members)) {
     return null;
   }
 
@@ -434,6 +448,8 @@ function toCampusTeam(snapshot) {
   const text = value => typeof value === 'string' ? value : '';
   return {
     id: snapshot.id,
+    ownerId: project.ownerId,
+    status: typeof project.status === 'string' && project.status.toLowerCase() === 'completed' ? 'Completed' : text(project.status) || 'Open',
     name: project.title,
     desc: text(project.description),
     leader: text(project.ownerName),

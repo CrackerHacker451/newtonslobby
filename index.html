@@ -8860,6 +8860,7 @@
         const memberCount = getTeamMemberCount(t);
         const isFull = memberCount >= t.max;
         const hasJoined = (user && Array.isArray(t.memberIds) && t.memberIds.includes(user.uid)) || joinedLocalTeamIds.includes(t.id);
+        const isOwner = t.fromFirestore && getFirebaseUser()?.uid === t.ownerId;
         const rolesText = Array.isArray(t.openRoles) ? t.openRoles.join(', ') : (t.openRoles || '');
         const stackText = Array.isArray(t.techStack) ? t.techStack.join(', ') : (t.techStack || '');
         return `
@@ -8867,6 +8868,7 @@
             <p class="card-kicker">${esc(t.hackathon)}</p>
             <h3>${esc(t.name)}</h3>
             ${t.fromFirestore ? '' : '<p class="card-kicker">Local preview · not synced to Android</p>'}
+            ${t.fromFirestore ? '<p class="team-lead">Status: ' + esc(t.status) + '</p>' : ''}
             ${t.leader ? `<p class="team-lead">Led by ${esc(t.leader)}</p>` : ''}
             <p class="team-description">${esc(t.desc)}</p>
             <dl class="team-details">
@@ -8876,9 +8878,10 @@
             <div class="team-card-footer">
               <span class="roster-count">${t.status === 'Completed' ? 'Completed' : isFull ? 'Team full' : `${memberCount} of ${t.max} spots filled`}</span>
               ${t.fromFirestore && /^[A-Za-z0-9_-]{1,128}$/.test(t.id) ? `<a class="text-link" href="newtonslobby://campus/team/${encodeURIComponent(t.id)}">Open in app</a>` : ''}
+          ${isOwner && t.status !== 'Completed' ? '<button type="button" class="dashboard-btn" data-complete-team="' + esc(t.id) + '">Mark completed</button>' : ''}
               <button type="button" class="dashboard-btn ${isFull || hasJoined ? '' : 'dashboard-btn-primary'}"
                       data-join-team="${esc(t.id)}" ${isFull || hasJoined || t.status === 'Completed' ? 'disabled' : ''}>
-                ${hasJoined ? 'Joined' : t.status === 'Completed' ? 'Completed' : isFull ? 'Team full' : 'Join team'}
+                ${t.status === 'Completed' ? 'Completed' : hasJoined ? 'Joined' : isFull ? 'Team full' : 'Join team'}
               </button>
             </div>
           </article>
@@ -8894,8 +8897,8 @@
         const memberCount = getTeamMemberCount(t);
         const isFull = memberCount >= t.max;
         const matchesFilter = activeTeamFilter === 'all' ||
-          (activeTeamFilter === 'open' && !isFull) ||
-          (activeTeamFilter === 'full' && isFull);
+          (activeTeamFilter === 'open' && t.status !== 'Completed' && !isFull) ||
+          (activeTeamFilter === 'full' && t.status !== 'Completed' && isFull);
         const rolesText = Array.isArray(t.openRoles) ? t.openRoles.join(', ') : (t.openRoles || '');
         const stackText = Array.isArray(t.techStack) ? t.techStack.join(', ') : (t.techStack || '');
         const matchesQuery = !query ||
@@ -8929,6 +8932,7 @@
       const action = event.target.closest('button');
       if (!action) return;
       if (action.dataset.joinTeam) joinTeam(action.dataset.joinTeam);
+      if (action.dataset.completeTeam) completeTeam(action.dataset.completeTeam);
       if (action.hasAttribute('data-reset-teams')) {
         const search = document.getElementById('team-search-input');
         search.value = '';
@@ -9497,6 +9501,15 @@
       }
     }
 
+    async function completeTeam(teamId) {
+      const team = allTeams().find(t => t.id === teamId);
+      const user = getFirebaseUser();
+      if (!campus || !team?.fromFirestore || !user || team.ownerId !== user.uid) return showToast('error', 'Project unavailable', 'Only the owner can complete this project.');
+      if (!window.confirm('Mark this project as completed?')) return;
+      const result = await campus.completeTeam(teamId).catch(() => 'error');
+      if (result === 'completed') showToast('success', 'Project completed', 'The project status is saved.');
+      else showToast('error', 'Could not complete project', 'Refresh and try again.');
+    }
     async function joinTeam(teamId) {
       const team = allTeams().find(t => t.id === teamId);
       if (!team) {

@@ -168,13 +168,25 @@ function updateRoomHeader() {
   const input = byId('discord-msg-input');
   const sendBtn = byId('discord-send-btn');
 
+  const openAppEl = byId('discord-open-app-link');
+
   if (!activeRoom) {
     if (iconEl) iconEl.textContent = '#';
     if (titleEl) titleEl.textContent = 'Select a channel';
     if (metaEl) metaEl.textContent = 'Pick a campus channel, DM, or team room.';
+    if (openAppEl) openAppEl.href = 'newtonslobby://campus/messages';
     if (input) { input.disabled = true; input.placeholder = 'Select a channel…'; }
     if (sendBtn) sendBtn.disabled = true;
     return;
+  }
+
+  const safeId = /^[A-Za-z0-9_-]{1,128}$/.test(activeRoom.id || '') ? encodeURIComponent(activeRoom.id) : '';
+  if (openAppEl) {
+    openAppEl.href = activeRoom.kind === 'squad' && safeId
+      ? `newtonslobby://campus/team/${safeId}`
+      : activeRoom.kind === 'dm' && safeId
+        ? `newtonslobby://campus/chat/${safeId}`
+        : 'newtonslobby://campus/messages';
   }
 
   const isHash = activeRoom.kind === 'lobby' || activeRoom.kind === 'squad' || activeRoom.isGroup;
@@ -182,7 +194,9 @@ function updateRoomHeader() {
   if (titleEl) titleEl.textContent = activeRoom.title || 'Conversation';
   if (metaEl) {
     if (activeRoom.kind === 'lobby') {
-      metaEl.textContent = activeRoom.subtitle || 'Public campus Discord channel';
+      metaEl.textContent = isSignedInUser()
+        ? (activeRoom.subtitle || 'Public campus Discord channel')
+        : 'Sign in with your verified campus account to view and post';
     } else if (activeRoom.kind === 'squad') {
       metaEl.textContent = 'Team Squad Channel · Synced with Android & Teams';
     } else if (activeRoom.isGroup) {
@@ -191,11 +205,14 @@ function updateRoomHeader() {
       metaEl.textContent = activeRoom.subtitle || 'Direct Message · Synced with Android app';
     }
   }
+  const signedIn = isSignedInUser();
   if (input) {
-    input.disabled = false;
-    input.placeholder = `Message ${isHash ? '#' : '@'}${activeRoom.title || 'chat'}…`;
+    input.disabled = !signedIn;
+    input.placeholder = signedIn
+      ? `Message ${isHash ? '#' : '@'}${activeRoom.title || 'chat'}…`
+      : 'Sign in to send messages…';
   }
-  if (sendBtn) sendBtn.disabled = false;
+  if (sendBtn) sendBtn.disabled = !signedIn;
 }
 
 function renderReplyBanner() {
@@ -432,6 +449,22 @@ function selectChatRoom(room) {
   renderSidebar();
 
   const feed = byId('discord-messages-feed');
+  if (!isSignedInUser()) {
+    if (feed) {
+      const card = el('div', 'discord-signin-card');
+      const heading = el('strong', '', 'Sign in to join Campus Chat');
+      const copy = el('p', '', 'Use the same Google or verified email account as the Android app to read and post in live campus channels.');
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'dashboard-btn dashboard-btn-primary';
+      btn.textContent = 'Sign in';
+      btn.addEventListener('click', () => window.openAuthModal?.('signin'));
+      card.append(heading, copy, btn);
+      feed.replaceChildren(card);
+    }
+    return;
+  }
+
   if (feed) {
     feed.replaceChildren(el('p', 'discord-empty-hint', 'Loading messages…'));
   }
@@ -467,7 +500,7 @@ async function sendCurrentMessage(event) {
   if (!text) return;
 
   const room = activeRoom;
-  if (room.kind !== 'lobby' && !isSignedInUser()) {
+  if (!isSignedInUser()) {
     window.openAuthModal?.('signin');
     return;
   }
@@ -485,7 +518,7 @@ async function sendCurrentMessage(event) {
       const msgRef = doc(collection(db, 'lobby_channels', room.id, 'messages'));
       await setDoc(msgRef, {
         messageId: msgRef.id,
-        senderId: isSignedInUser() ? currentUser.uid : 'web-guest',
+        senderId: currentUser.uid,
         senderName,
         messageText: text,
         replyToId: currentReply?.id || null,

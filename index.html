@@ -3639,7 +3639,15 @@
         </div>
 
         <section class="companion-panel" aria-labelledby="companion-heading">
-          <div class="companion-top"><div><p class="card-kicker">One campus · One account</p><h2 id="companion-heading">Your connected campus</h2></div><a class="dashboard-btn" href="newtonslobby://campus/clubs">Open clubs in Android</a></div>
+          <div class="companion-top">
+            <div><p class="card-kicker">One campus · One account</p><h2 id="companion-heading">Your connected campus</h2></div>
+            <div class="companion-links" role="group" aria-label="Open in Android app">
+              <a class="dashboard-btn" href="newtonslobby://campus/teams">Teams</a>
+              <a class="dashboard-btn" href="newtonslobby://campus/clubs">Clubs</a>
+              <a class="dashboard-btn" href="newtonslobby://campus/messages">Messages</a>
+              <a class="dashboard-btn" href="newtonslobby://campus/notifications">Alerts</a>
+            </div>
+          </div>
           <p id="companion-status" role="status">Connecting to your campus account…</p>
           <div id="companion-profile" hidden><strong id="companion-name"></strong><p id="companion-profile-detail"></p></div>
           <div class="companion-top"><h3>Campus clubs</h3><button type="button" class="dashboard-btn" id="companion-refresh">Refresh</button></div>
@@ -3840,7 +3848,10 @@
                   <p class="discord-room-meta" id="discord-room-meta">Open campus chat · Live with all builders</p>
                 </div>
               </div>
-              <button type="button" class="dashboard-btn" onclick="switchTab('speedlink')">Video Call</button>
+              <div class="discord-header-actions">
+                <a id="discord-open-app-link" class="dashboard-btn" href="newtonslobby://campus/messages">Open in app</a>
+                <button type="button" class="dashboard-btn" onclick="switchTab('speedlink')">Video Call</button>
+              </div>
             </header>
 
             <div id="discord-messages-feed" class="discord-messages-feed" aria-live="polite"></div>
@@ -4052,9 +4063,12 @@
       <section id="section-hackathons" class="tab-section">
         <!-- Main Hub Grid View -->
         <div id="hackathons-main-view">
-          <div class="page-heading">
-            <h2>Hackathons</h2>
-            <p>Explore upcoming hackathons, open AI dossiers, or start a team.</p>
+          <div class="page-heading" style="display:flex; justify-content:space-between; align-items:flex-end; gap:12px; flex-wrap:wrap;">
+            <div>
+              <h2>Hackathons</h2>
+              <p>Explore upcoming hackathons, open AI dossiers, or start a team.</p>
+            </div>
+            <a class="dashboard-btn" href="newtonslobby://campus/hackathons">Open in app</a>
           </div>
 
           <!-- Spotlight Hackathon Card -->

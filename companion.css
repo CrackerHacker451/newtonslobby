@@ -105,3 +105,22 @@
 .companion-list-row > div { flex: 1; min-width: 0; }
 .companion-list-row p { margin: .25rem 0; }
 .companion-list-row small { color: #93c5fd; }
+.companion-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .45rem;
+}
+.discord-header-actions {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  flex-wrap: wrap;
+}
+.discord-signin-card {
+  display: grid;
+  justify-items: center;
+  gap: .65rem;
+  text-align: center;
+  padding: 2rem 1rem;
+  color: #a1a9b8;
+}

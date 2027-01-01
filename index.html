@@ -4092,6 +4092,8 @@
               <option value="gov">🏛️ Gov, Civic Tech &amp; SIH</option>
               <option value="cyber">Cyber &amp; Infra</option>
               <option value="web3">Web3 &amp; Crypto APIs</option>
+              <option value="fullstack">Full Stack &amp; SaaS</option>
+              <option value="hardware">Hardware &amp; Robotics</option>
               <option value="space">Space / Deep Tech</option>
             </select>
             <select id="news-filter-mode" aria-label="Format" onchange="filterNews()" class="campus-input">
@@ -6697,6 +6699,81 @@
           (a.closes || a.start)-(b.closes || b.start));
     }
 
+    function normalizeHackathonKey(value) {
+      return String(value || '')
+        .split(/\s*[—–-]\s*/)[0]
+        .toLowerCase()
+        .replace(/[’'`.,]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function normalizeCuratedHackathon(h, now) {
+      const closes = /^\d{4}-\d{2}-\d{2}$/.test(String(h.deadline || ''))
+        ? Date.parse(h.deadline + 'T23:59:59+05:30')
+        : eventTime(h.closes || h.deadline);
+      const hasCloses = closes > 0;
+      const isClosed = h.regStatus === 'closed' || (hasCloses && closes <= now);
+      return {
+        ...h,
+        closes: hasCloses ? closes : NaN,
+        regStatus: isClosed ? 'closed' : 'deadline ahead',
+        deadline: hasCloses ? eventDate(closes) : (h.deadline || 'Confirm with organizer'),
+        tracks: Array.isArray(h.tracks) ? h.tracks : [],
+        techStack: Array.isArray(h.techStack) ? h.techStack : [],
+        archetypes: Array.isArray(h.archetypes) ? h.archetypes : [],
+        guide: detail(h.guide) || (h.archetypes?.[0]?.desc ? `${h.archetypes[0].title}: ${h.archetypes[0].desc}` : ''),
+        teamSize: detail(h.teamSize) || '2–4 builders',
+        checked: detail(h.checked)
+      };
+    }
+
+    function getAllHackathons() {
+      const now = Date.now();
+      const live = getCombinedHackathons();
+      const curated = typeof CURATED_HACKATHONS !== 'undefined' && Array.isArray(CURATED_HACKATHONS)
+        ? CURATED_HACKATHONS
+        : [];
+      if (!curated.length) return live;
+
+      const curatedByKey = new Map();
+      curated.forEach(item => {
+        const key = normalizeHackathonKey(item.title);
+        if (key && !curatedByKey.has(key)) curatedByKey.set(key, item);
+      });
+
+      const seenKeys = new Set();
+      const mergedLive = live.map(item => {
+        const key = normalizeHackathonKey(item.title);
+        if (key) seenKeys.add(key);
+        const match = key ? curatedByKey.get(key) : null;
+        if (!match) return item;
+        return {
+          ...item,
+          headline: item.headline || match.headline,
+          summary: (item.summary && item.summary !== 'Check the organizer page for the full brief.') ? item.summary : (match.summary || item.summary),
+          prizePool: (item.prizePool && item.prizePool !== 'Check prize terms') ? item.prizePool : (match.prizePool || item.prizePool),
+          tracks: item.tracks && item.tracks.length ? item.tracks : (match.tracks || []),
+          techStack: item.techStack && item.techStack.length ? item.techStack : (match.techStack || []),
+          archetypes: item.archetypes && item.archetypes.length ? item.archetypes : (match.archetypes || [])
+        };
+      });
+
+      const curatedNormalized = curated
+        .filter(item => {
+          const key = normalizeHackathonKey(item.title);
+          if (!key || seenKeys.has(key)) return false;
+          seenKeys.add(key);
+          return true;
+        })
+        .map(item => normalizeCuratedHackathon(item, now))
+        .sort((a, b) => Number(a.regStatus === 'closed') - Number(b.regStatus === 'closed') ||
+          (a.closes || Number.MAX_SAFE_INTEGER) - (b.closes || Number.MAX_SAFE_INTEGER));
+
+      return [...mergedLive, ...curatedNormalized];
+    }
+    window.getAllHackathons = getAllHackathons;
+
     let refreshingEvents = false;
     async function refreshEvents() {
       if (refreshingEvents || document.hidden) return;
@@ -6728,13 +6805,13 @@
     let lastEventState = '';
     setInterval(() => {
       if (document.hidden) return;
-      const current = getCombinedHackathons().map(h=>h.id + h.regStatus).join('|');
+      const current = getAllHackathons().map(h=>h.id + h.regStatus).join('|');
       if (current !== lastEventState) { lastEventState = current; initNews(); }
     },30000);
     setTimeout(refreshEvents,0);
 
     function renderNewsSpotlight() {
-      const sp = getCombinedHackathons()[0];
+      const sp = getAllHackathons()[0];
       const el = document.getElementById('news-spotlight');
       if (!el) return;
       el.hidden = !sp;
@@ -6761,7 +6838,7 @@
             <button type="button" class="cta-btn cta-btn-primary" style="font-size:0.8rem; padding:0.5rem 1rem;" onclick="openHackathon('${sp.id}')">
               <span>View event</span>
             </button>
-            <button type="button" class="cta-btn" onclick="formSquadForHackathon(getCombinedHackathons().find(item=>item.id==='${sp.id}')?.title || '')">
+            <button type="button" class="cta-btn" onclick="formSquadForHackathon(getAllHackathons().find(item=>item.id==='${esc(sp.id)}')?.title || '')">
               <span>Start a team</span>
             </button>
           </div>
@@ -6776,7 +6853,7 @@
       const domain = document.getElementById('news-filter-domain')?.value || 'all';
       const mode = document.getElementById('news-filter-mode')?.value || 'all';
 
-      let list = getCombinedHackathons();
+      let list = getAllHackathons();
       if (q) {
         list = list.filter(h => (h.title + ' ' + h.headline + ' ' + h.organizer + ' ' + h.summary).toLowerCase().includes(q));
       }
@@ -6844,7 +6921,7 @@
                 <button type="button" class="cta-btn cta-btn-primary" style="font-size:0.78rem; padding:0.45rem 0.9rem;" onclick="event.stopPropagation(); openHackathon('${h.id}')">
                   <span>View event</span>
                 </button>
-                <button type="button" class="cta-btn" style="font-size:0.78rem; padding:0.45rem 0.9rem; background:rgba(139,92,246,0.18); border:1px solid #a855f7; color:var(--campus-ink);" onclick="event.stopPropagation(); formSquadForHackathon(getCombinedHackathons().find(item=>item.id==='${h.id}')?.title || '')">
+                <button type="button" class="cta-btn" style="font-size:0.78rem; padding:0.45rem 0.9rem; background:rgba(139,92,246,0.18); border:1px solid #a855f7; color:var(--campus-ink);" onclick="event.stopPropagation(); formSquadForHackathon(getAllHackathons().find(item=>item.id==='${esc(h.id)}')?.title || '')">
                   <span>Deploy Squad ✶</span>
                 </button>
               </div>
@@ -6860,7 +6937,7 @@
 
     function openHackathon(hid) {
       playAudio('click');
-      const h = getCombinedHackathons().find(x => x.id === hid);
+      const h = getAllHackathons().find(x => x.id === hid);
       if (!h) {
         showToast('error', 'Hackathon Dossier', 'Hackathon details not found.');
         return;
@@ -6905,7 +6982,7 @@
               <a href="${esc(h.portalUrl)}" target="_blank" rel="noopener" class="cta-btn cta-btn-primary" style="padding:0.6rem 1.2rem; font-size:0.85rem;">
                 <span>Organizer page →</span>
               </a>
-              <button type="button" class="cta-btn" onclick="formSquadForHackathon(getCombinedHackathons().find(item=>item.id==='${h.id}')?.title || '')" style="background:rgba(139,92,246,0.18); border:1px solid #a855f7; color:var(--campus-ink); padding:0.6rem 1.2rem; font-size:0.85rem;">
+              <button type="button" class="cta-btn" onclick="formSquadForHackathon(getAllHackathons().find(item=>item.id==='${esc(h.id)}')?.title || '')" style="background:rgba(139,92,246,0.18); border:1px solid #a855f7; color:var(--campus-ink); padding:0.6rem 1.2rem; font-size:0.85rem;">
                 <span>Deploy Squad for this Hackathon ✶</span>
               </button>
             </div>
@@ -6954,7 +7031,7 @@
           <div class="glass-card" style="background:var(--paper-card); border:1.5px solid rgba(139,92,246,0.28); border-radius:20px; padding:26px;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; flex-wrap:wrap; gap:10px;">
               <h3 style="font-size:1.25rem; font-weight:800; color:var(--campus-ink); margin:0;">👥 Recruiting Squads for this Hackathon</h3>
-              <button type="button" class="cta-btn cta-btn-primary" onclick="formSquadForHackathon(getCombinedHackathons().find(item=>item.id==='${h.id}')?.title || '')" style="font-size:0.8rem; padding:0.45rem 1rem;">
+              <button type="button" class="cta-btn cta-btn-primary" onclick="formSquadForHackathon(getAllHackathons().find(item=>item.id==='${esc(h.id)}')?.title || '')" style="font-size:0.8rem; padding:0.45rem 1rem;">
                 + Deploy New Squad ✶
               </button>
             </div>
@@ -6974,7 +7051,7 @@
             ` : `
               <div style="padding:24px; text-align:center; background:var(--paper-card); border-radius:14px; border:1px dashed var(--border-glass);">
                 <p style="color:var(--campus-ink); font-size:0.9rem; margin:0 0 12px;">No teams are listed for this event yet.</p>
-                <button type="button" class="cta-btn cta-btn-primary" onclick="formSquadForHackathon(getCombinedHackathons().find(item=>item.id==='${h.id}')?.title || '')" style="font-size:0.82rem; padding:0.5rem 1.2rem;">
+                <button type="button" class="cta-btn cta-btn-primary" onclick="formSquadForHackathon(getAllHackathons().find(item=>item.id==='${esc(h.id)}')?.title || '')" style="font-size:0.82rem; padding:0.5rem 1.2rem;">
                   Be the First to Deploy a Squad 🚀
                 </button>
               </div>
@@ -6998,7 +7075,7 @@
     window.closeHackathonDossier = closeHackathonDossier;
 
     function browseHackathonTeams(eventId) {
-      const event = getCombinedHackathons().find(item => item.id === eventId);
+      const event = getAllHackathons().find(item => item.id === eventId);
       if (event) browseTeams(event.title);
     }
 
@@ -7069,6 +7146,1889 @@
         desc: "Sub-4-bit quantized LLM inference running completely locally and privately on student workstations."
       }
     ];
+
+    var CURATED_HACKATHONS = [
+  {
+    "id": "uniai-smart-campus-2026",
+    "title": "UniAI Smart Campus Challenge 2026\u20132027",
+    "headline": "Privacy-Preserving Campus Operating Systems & Decentralized Student Networks",
+    "organizer": "Newton's Lobby DAO & 0G Labs",
+    "category": "ai",
+    "region": "global",
+    "mode": "Online (Global University Network)",
+    "regStatus": "open",
+    "prizePool": "$25,000 in UniCoins + 0G AI Private Compute Grants",
+    "deadline": "2027-01-15",
+    "tier": "CAMPUS OS & AI TRUST LAYER SPRINT",
+    "featured": false,
+    "summary": "Build intelligent, sovereign student software: verifiable WebRTC speed networking, study credit vaults, campus peer verification, and agentic AI tutors.",
+    "portalUrl": "https://newtonslobby.com",
+    "techStack": [
+      "Firebase",
+      "WebRTC Mesh",
+      "Tailwind CSS",
+      "0G AI",
+      "Vite"
+    ],
+    "tracks": [
+      "\u26a1 KStream WebRTC Matchmaking (Ephemeral P2P study groups and live code pairing)",
+      "\ud83d\udd10 Study Vault & PDF Synthesis (Course notes, offline indexing, and collaborative study guides)",
+      "\ud83e\udd16 Private AI Study Copilots (Step-by-step calculus solvers and code debuggers)"
+    ],
+    "rubric": {
+      "campusAdoptionPotential": "Direct utility for enrolled university students during daily campus life",
+      "privacyPreservation": "Minimal data exposure and clean client-side verification flows"
+    },
+    "archetypes": [
+      {
+        "title": "Role 1: WebRTC Real-Time Media Engineer",
+        "desc": "Optimizes ICE candidate negotiations, STUN/TURN cascades, and adaptive bitrates."
+      }
+    ]
+  },
+  {
+    "id": "hack-for-tomorrow-2027",
+    "title": "Hack For Tomorrow \u2014 MEC Kochi",
+    "headline": "Beyond Intelligence: Why Cognition Matters in an AI-First World",
+    "organizer": "Govt. Model Engineering College (MEC), Kochi",
+    "category": "ai",
+    "region": "india",
+    "mode": "Hybrid / In-Person (MEC Kochi, Kerala)",
+    "regStatus": "open",
+    "prizePool": "\u20b91.5 Lakhs+ Prizes & Incubation Support",
+    "deadline": "2027-01-02",
+    "tier": "NEW YEAR AI & COGNITIVE COMPUTING SPRINT",
+    "featured": false,
+    "summary": "Kicking off January 2, 2027 at MEC Kochi, challenging student teams to build human-centric cognitive AI systems, reasoning interfaces, and applied intelligent tooling.",
+    "portalUrl": "https://devfolio.co/hackathons",
+    "techStack": [
+      "Python",
+      "PyTorch",
+      "LangGraph",
+      "React",
+      "FastAPI",
+      "Vector DB"
+    ],
+    "tracks": [
+      "\ud83e\udde0 Cognitive Computing & Human-AI Collaboration (Reasoning tools, adaptive learning)",
+      "\ud83d\udee1\ufe0f Trustworthy & Explainable AI (Transparent citations, bias reduction, privacy)",
+      "\u2699\ufe0f Applied Automation for Campus & Industry (Workflow copilots, smart diagnostics)"
+    ],
+    "rubric": {
+      "originality": "Novel cognitive framing beyond generic API wrappers",
+      "technicalDepth": "Clean model evaluation, latency optimization, and full-stack execution"
+    },
+    "archetypes": [
+      {
+        "title": "Role 1: ML & Reasoning Engineer",
+        "desc": "Implements structured reasoning pipelines, eval benchmarks, and retrieval."
+      },
+      {
+        "title": "Role 2: Product & Frontend Engineer",
+        "desc": "Crafts intuitive interactive visualizations for model reasoning steps."
+      }
+    ]
+  },
+  {
+    "id": "codespark-india-2027",
+    "title": "CodeSpark India 2027 \u2014 National Coding Sprint",
+    "headline": "Kickstart 2027 with Full-Stack AI, SaaS & Campus Productivity Prototypes",
+    "organizer": "KBN College Innovation Council & Unstop / Techsnap Partners",
+    "category": "ai",
+    "region": "india",
+    "mode": "Hybrid (Online Screening + Vijayawada Finale)",
+    "regStatus": "open",
+    "prizePool": "\u20b98 Lakhs+ Cash Prizes, Cloud Credits & Internship Fast-Tracks",
+    "deadline": "2027-01-10",
+    "tier": "WINTER NATIONAL COLLEGIATE BUILDATHON",
+    "featured": false,
+    "summary": "National collegiate hackathon bringing together student teams across India to build practical AI-assisted developer tooling, smart education platforms, and cloud-native web apps.",
+    "portalUrl": "https://unstop.com/hackathons",
+    "techStack": [
+      "React",
+      "Next.js",
+      "Python / FastAPI",
+      "PostgreSQL",
+      "Firebase"
+    ],
+    "tracks": [
+      "\ud83d\udcda EdTech & Adaptive Learning Copilots (Interactive tutoring, automated quiz synthesis)",
+      "\u26a1 SaaS Productivity & Automation (Workflow copilots, smart calendar & team ops)",
+      "\ud83c\udf31 Clean Energy & Campus Smart Grids (Power consumption analytics and routing)"
+    ],
+    "rubric": {
+      "productExecution": "Clean end-to-end UX and working cloud deployment",
+      "scalability": "Clean database design and clear API boundaries"
+    },
+    "archetypes": [
+      {
+        "title": "Role 1: Full-Stack Web Architect",
+        "desc": "Ships clean frontend and serverless backend APIs within 24 hours."
+      }
+    ]
+  },
+  {
+    "id": "winter-of-code-6",
+    "title": "Winter of Code 6.0",
+    "headline": "Open-Theme Virtual Coding & Open-Source Innovation Marathon",
+    "organizer": "Devfolio Student Open-Source Collective",
+    "category": "ai",
+    "region": "india",
+    "mode": "Online (Devfolio Virtual)",
+    "regStatus": "open",
+    "prizePool": "Cash Bounties, Swag Kits & Open-Source Mentorship",
+    "deadline": "2027-01-10",
+    "tier": "NATIONAL ONLINE OPEN-INNOVATION SPRINT",
+    "featured": false,
+    "summary": "Starting January 10, 2027 online via Devfolio, Winter of Code 6.0 welcomes student builders across AI, full-stack web, developer tools, and open-source software.",
+    "portalUrl": "https://devfolio.co/hackathons",
+    "techStack": [
+      "TypeScript",
+      "Next.js",
+      "Python",
+      "Docker",
+      "PostgreSQL",
+      "Open Source"
+    ],
+    "tracks": [
+      "\ud83d\udee0\ufe0f Developer Tooling & Open-Source Infra (CLI utilities, SDKs, testing frameworks)",
+      "\u2728 Open Innovation & Student Productivity (Web apps, real-time collaboration)",
+      "\ud83e\udd16 Applied AI & Automation (Lightweight local agents and workflow helpers)"
+    ],
+    "rubric": {
+      "codeQuality": "Clean Git history, documentation, and maintainable open-source architecture",
+      "usefulness": "Practical utility ready for community adoption"
+    },
+    "archetypes": [
+      {
+        "title": "Role 1: Open-Source Maintainer & Architect",
+        "desc": "Structures modular packages, CI tests, and clean documentation."
+      },
+      {
+        "title": "Role 2: Full-Stack Builder",
+        "desc": "Ships polished UI, API routes, and deployment scripts."
+      }
+    ]
+  },
+  {
+    "id": "open-agentic-web-2027",
+    "title": "Open Agentic Web Challenge (Cognizant)",
+    "headline": "Autonomous Multi-Agent Web Workflows, Tool-Use & Social Good",
+    "organizer": "Cognizant & Devpost Global AI",
+    "category": "ai",
+    "region": "global",
+    "mode": "Online (Devpost Global Virtual)",
+    "regStatus": "open",
+    "prizePool": "$10,000 USD Cash Prizes",
+    "deadline": "2027-01-11",
+    "tier": "ACTIVE FLAGSHIP ONLINE AI CHALLENGE",
+    "featured": true,
+    "summary": "Design and ship autonomous multi-agent web applications capable of reasoning, web navigation, and real-world social impact workflows before the January 11 submission window.",
+    "portalUrl": "https://devpost.com/hackathons",
+    "techStack": [
+      "Agentic AI",
+      "TypeScript",
+      "Python",
+      "MCP / Tool Use",
+      "Next.js",
+      "LLM Orchestration"
+    ],
+    "tracks": [
+      "\ud83e\udd16 Autonomous Web Agents & Browser Orchestration (Multi-step research, form automation, verification)",
+      "\ud83c\udf0d AI for Social Good & Accessibility (Public workflows, education, healthcare triage)",
+      "\u26a1 Verifiable Agent Tooling & Guardrails (Safe execution, deterministic audit trails)"
+    ],
+    "rubric": {
+      "agentAutonomy": "Real multi-step tool orchestration rather than single-turn chat wrappers",
+      "workingPrototype": "Live interactive web demo with reproducible repo and architecture diagram",
+      "safetyAndImpact": "Clear guardrails, accessibility, and measurable real-world usefulness"
+    },
+    "archetypes": [
+      {
+        "title": "Role 1: Agent Systems & Prompt Engineer",
+        "desc": "Designs tool-calling loops, memory state, and deterministic fallback handlers."
+      },
+      {
+        "title": "Role 2: Full-Stack Web Developer",
+        "desc": "Builds responsive agent telemetry UI and streaming execution logs."
+      }
+    ]
+  },
+  {
+    "id": "cloud9-jetbrains-2027",
+    "title": "Cloud9 x JetBrains: Sky's The Limit Hackathon",
+    "headline": "High-Performance Databases, Gaming Systems & Applied AI Engineering",
+    "organizer": "Cloud9 & JetBrains via Devpost",
+    "category": "ai",
+    "region": "global",
+    "mode": "Online (Devpost Global Virtual)",
+    "regStatus": "open",
+    "prizePool": "$25,000 USD + JetBrains All Products Packs",
+    "deadline": "2027-01-12",
+    "tier": "GLOBAL SPONSORED ENGINEERING CHALLENGE",
+    "featured": false,
+    "summary": "Build next-generation gaming analytics, real-time database telemetry, and intelligent developer or esports experiences powered by modern JetBrains workflows.",
+    "portalUrl": "https://devpost.com/hackathons",
+    "techStack": [
+      "Kotlin",
+      "Python",
+      "ClickHouse / Postgres",
+      "WebSockets",
+      "JetBrains IDEs",
+      "AI"
+    ],
+    "tracks": [
+      "\ud83c\udfae Gaming Telemetry & Esports Coaching AI (Live match analysis, strategy assistants)",
+      "\ud83d\uddc4\ufe0f High-Throughput Databases & Data Pipelines (Real-time indexing, query optimization)",
+      "\ud83d\ude80 Developer Productivity & IDE Extensions (Intelligent code workflows)"
+    ],
+    "rubric": {
+      "engineeringRigor": "Latency, throughput, and clean data modeling under real load",
+      "creativity": "Impactful application across gaming, databases, or AI"
+    },
+    "archetypes": [
+      {
+        "title": "Role 1: Data & Backend Engineer",
+        "desc": "Builds streaming ingestion, database schemas, and low-latency queries."
+      },
+      {
+        "title": "Role 2: AI / Frontend Engineer",
+        "desc": "Renders live dashboards and interactive insight overlays."
+      }
+    ]
+  },
+  {
+    "id": "techacks-5",
+    "title": "Techacks 5.0 \u2014 Chitkara University",
+    "headline": "36-Hour Hardware, Robotics & Edge AI Convergence Hackathon",
+    "organizer": "Chitkara IEEE Student Branch, Punjab",
+    "category": "ai",
+    "region": "india",
+    "mode": "In-Person (Chitkara University, Punjab)",
+    "regStatus": "open",
+    "prizePool": "\u20b910 Lakhs+ Cash, NVIDIA Edge AI Kits & Cloud Bounties",
+    "deadline": "2027-01-15",
+    "tier": "HARDWARE & EDGE AI INNOVATION SPRINT",
+    "featured": false,
+    "summary": "Hardware and software sprint giving builders access to Jetson Orin kits, ESP32 nodes, LIDAR sensors, and edge TinyML benchmarks.",
+    "portalUrl": "https://techacks.org",
+    "techStack": [
+      "C++",
+      "ROS2",
+      "PyTorch Edge",
+      "NVIDIA Jetson",
+      "Raspberry Pi",
+      "ESP-IDF"
+    ],
+    "tracks": [
+      "\ud83e\udd16 Edge Robotics & Warehouse Navigation (Autonomous rovers & SLAM with ROS2)",
+      "\ud83c\udfed Industry 4.0 Predictive Maintenance (Vibration anomaly detection with TinyML)",
+      "\ud83d\ude97 Intelligent Transportation & ADAS (Road perception & driver safety alerts)"
+    ],
+    "rubric": {
+      "hardwareIntegration": "Reliable integration between sensors, firmware, and edge inference",
+      "edgePerformance": "Real-time latency under 50ms on edge silicon"
+    },
+    "archetypes": [
+      {
+        "title": "Role 1: Embedded Firmware & Edge AI Engineer",
+        "desc": "Quantizes models to TensorRT/TFLite and manages I2C/SPI sensor buses."
+      }
+    ]
+  },
+  {
+    "id": "devnexus-vidisha-2027",
+    "title": "DevNexus Vidisha 2027",
+    "headline": "Multi-Track Central India Student Innovation & Product Buildathon",
+    "organizer": "DevNexus Community (Devfolio)",
+    "category": "ai",
+    "region": "india",
+    "mode": "Hybrid (Reg Ends Jan 15 \u00b7 Hackathon Starts Jan 24)",
+    "regStatus": "open",
+    "prizePool": "Cash Prizes, Devfolio Swag & Cloud Credits",
+    "deadline": "2027-01-15",
+    "tier": "REGIONAL HYBRID BUILDATHON",
+    "featured": false,
+    "summary": "Open-innovation student hackathon in Vidisha with online team applications closing January 15, 2027 ahead of the January 24 build weekend.",
+    "portalUrl": "https://devfolio.co/hackathons",
+    "techStack": [
+      "React",
+      "Node.js",
+      "Firebase",
+      "Python",
+      "Tailwind CSS",
+      "REST APIs"
+    ],
+    "tracks": [
+      "\ud83c\udf10 Web & Campus Platforms (Real-time collaboration, student directories)",
+      "\ud83e\udd16 Practical AI & EdTech (Study copilots, automated grading & notes)",
+      "\ud83d\udd12 Secure Systems & Civic Tech (Verification, offline-first utilities)"
+    ],
+    "rubric": {
+      "execution": "Complete working MVP shipped within hackathon timeframe",
+      "clarity": "Clean problem framing and live demo stability"
+    },
+    "archetypes": [
+      {
+        "title": "Role 1: Full-Stack Engineer",
+        "desc": "Connects auth, database persistence, and responsive web UI."
+      },
+      {
+        "title": "Role 2: UI/UX & Pitch Lead",
+        "desc": "Polishes user journeys and leads the final demo walkthrough."
+      }
+    ]
+  },
+  {
+    "id": "goa-buildathon-2027",
+    "title": "GOA BUILDATHON '27 \u2014 BITS Pilani Goa",
+    "headline": "3-Day Beachside Hack & Founder Demo Day for Top 100 Collegiate Teams",
+    "organizer": "BITS Goa Entrepreneurship Cell & Venture Partners",
+    "category": "ai",
+    "region": "india",
+    "mode": "In-Person (BITS Pilani K.K. Birla Goa Campus)",
+    "regStatus": "open",
+    "prizePool": "\u20b930 Lakhs in Angel Cheques, VC Fast-Tracks & Founder Grants",
+    "deadline": "2027-01-16",
+    "tier": "PREMIER FOUNDER-FIRST INVITATIONAL BUILDATHON",
+    "featured": false,
+    "summary": "Student startup hackathon at BITS Goa where teams build working MVPs in 48 hours and pitch live to seed funds and angel syndicates.",
+    "portalUrl": "https://bits-goa.ac.in",
+    "techStack": [
+      "TypeScript",
+      "Next.js",
+      "Python / FastAPI",
+      "Supabase / Firebase",
+      "AI Agents"
+    ],
+    "tracks": [
+      "\ud83e\udd16 Autonomous Enterprise AI Workers (Vertical AI agents automating manual workflows)",
+      "\ud83d\ude80 Next-Gen Consumer & Campus Social (Viral peer apps and creator monetization)",
+      "\ud83c\udf0d Developer Tooling & Observability (CLI copilots, code testing automation)"
+    ],
+    "rubric": {
+      "tractionSpeed": "Ability to onboard beta users and validate utility within 48 hours",
+      "productPolish": "Crisp UX/UI execution and live software demo"
+    },
+    "archetypes": [
+      {
+        "title": "Role 1: Technical Co-Founder & 10x Builder",
+        "desc": "Ships fast full-stack apps with clean architecture and live telemetry."
+      }
+    ]
+  },
+  {
+    "id": "sih-2027",
+    "title": "Smart India Hackathon (SIH 2027) \u2014 National Cycle",
+    "headline": "World's Largest Open Innovation Model \u2014 Central Ministry Problem Statements",
+    "organizer": "Ministry of Education Innovation Cell (MIC), AICTE & Govt of India",
+    "category": "gov",
+    "region": "india",
+    "mode": "In-Person (Nodal Centers) & National Portal",
+    "regStatus": "open",
+    "prizePool": "\u20b91.50 Crore+ Cash Awards, Ministry Deployments & Seed Grants",
+    "deadline": "2027-01-18",
+    "tier": "NATIONAL TIER-1 GOVERNMENT HACKATHON",
+    "featured": false,
+    "summary": "Smart India Hackathon provides collegiate teams a national stage to solve ministry challenges spanning Smart Railways, Jal Jeevan clean water IoT, Drone Surveillance, and Digital Governance.",
+    "portalUrl": "https://sih.gov.in",
+    "techStack": [
+      "Python",
+      "FastAPI",
+      "React",
+      "PostgreSQL",
+      "Flutter",
+      "Embedded C / IoT"
+    ],
+    "tracks": [
+      "\ud83d\ude82 Smart Railways & Logistics (AI computer vision for track defect detection, automated scheduling)",
+      "\ud83d\udca7 Clean Water & Jal Jeevan Mission (IoT sensor networks for rural leakage & quality alerts)",
+      "\ud83d\ude81 Defense & Drone Surveillance (Computer vision object tracking for disaster relief)",
+      "\ud83c\udfdb\ufe0f Digital Governance & Citizen Portals (Multilingual AI grievance redressal engines)"
+    ],
+    "rubric": {
+      "ministryAlignment": "Direct adherence to ministry problem statement specs and constraints",
+      "fieldFeasibility": "Realistic deployment in diverse field conditions with low BOM cost"
+    },
+    "archetypes": [
+      {
+        "title": "Role 1: Embedded IoT & Hardware Lead",
+        "desc": "Programs sensor arrays, telemetry links, and power-efficient edge controllers."
+      }
+    ]
+  },
+  {
+    "id": "colosseum-solana-2027",
+    "title": "Colosseum Solana Renaissance 2027",
+    "headline": "The Premier Launchpad for Venture-Backed Solana Startups",
+    "organizer": "Colosseum & Solana Foundation",
+    "category": "web3",
+    "region": "global",
+    "mode": "Online (Global Virtual)",
+    "regStatus": "open",
+    "prizePool": "$1,000,000+ in Pre-Seed Investments, Bounties & Colosseum Accelerator",
+    "deadline": "2027-01-20",
+    "tier": "TIER-1 SOLANA GLOBAL INCUBATOR HACKATHON",
+    "featured": false,
+    "summary": "Colosseum operates the official Solana Foundation global hackathons. Top teams earn direct admission into the Colosseum Accelerator with $250K pre-seed funding and mentorship.",
+    "portalUrl": "https://www.colosseum.org",
+    "techStack": [
+      "Rust",
+      "Anchor Framework",
+      "Solana Web3.js",
+      "Pyth Oracles",
+      "Helius RPC"
+    ],
+    "tracks": [
+      "\u26a1 High-Frequency Consumer DeFi (Orderbook DEXs, perpetuals, restaking primitives)",
+      "\ud83c\udfae Crypto Gaming & Social (High-throughput state compression, decentralized social)",
+      "\ud83d\udcf1 Solana Mobile & DePIN (Seeker mobile dApps, decentralized compute & telecom)",
+      "\ud83d\udcb3 Global Payments & Remittances (Solana Pay integrations and sub-cent stablecoin settlement)"
+    ],
+    "rubric": {
+      "productMarketFit": "Clear market demand and real user acquisition loop beyond the demo",
+      "rustCodeArchitecture": "Sound Anchor design, PDA optimization, and Devnet/Mainnet execution"
+    },
+    "archetypes": [
+      {
+        "title": "Role 1: Solana Rust / Anchor Engineer",
+        "desc": "Authors compute-unit optimized Anchor programs and verified Devnet deployments."
+      }
+    ]
+  },
+  {
+    "id": "aws-agents-automations-2027",
+    "title": "AWS Partnerships re:Imagined \u2014 Agents & Automations",
+    "headline": "Production-Grade Cloud Agents, Serverless Workflows & Enterprise Automation",
+    "organizer": "AWS Partner Network & Devpost",
+    "category": "ai",
+    "region": "global",
+    "mode": "Online (Devpost Global Virtual)",
+    "regStatus": "open",
+    "prizePool": "$40,000 USD + AWS Promotional Credits",
+    "deadline": "2027-01-20",
+    "tier": "GLOBAL CLOUD & AGENTIC AUTOMATION HACKATHON",
+    "featured": false,
+    "summary": "Architect autonomous cloud agents and automated multi-service workflows solving operational bottlenecks with scalable serverless and AI infrastructure.",
+    "portalUrl": "https://devpost.com/hackathons",
+    "techStack": [
+      "AWS Lambda",
+      "Amazon Bedrock",
+      "Python",
+      "Step Functions",
+      "DynamoDB",
+      "Terraform"
+    ],
+    "tracks": [
+      "\u2601\ufe0f Autonomous Cloud Ops & DevOps Agents (Incident triage, automated remediation)",
+      "\u26a1 Enterprise Workflow Automation (Document intelligence, multi-API orchestration)",
+      "\ud83d\udee1\ufe0f Secure Guardrails & Observability (IAM least privilege, cost & latency telemetry)"
+    ],
+    "rubric": {
+      "cloudArchitecture": "Resilient serverless or containerized design with proper IAM hygiene",
+      "automationValue": "Measurable reduction in manual operational steps"
+    },
+    "archetypes": [
+      {
+        "title": "Role 1: Cloud & Serverless Architect",
+        "desc": "Designs event-driven AWS pipelines, IAM policies, and agent runtime."
+      },
+      {
+        "title": "Role 2: AI & Integration Developer",
+        "desc": "Builds Bedrock / LLM tool adapters and monitoring UI."
+      }
+    ]
+  },
+  {
+    "id": "hack-with-gdg-s4",
+    "title": "HACK WITH GDG S4",
+    "headline": "Large-Scale Community Developer Hackathon (1,000+ Builders)",
+    "organizer": "Google Developer Groups (GDG) Community \u00b7 Devfolio",
+    "category": "ai",
+    "region": "india",
+    "mode": "In-Person (India \u00b7 Devfolio)",
+    "regStatus": "open",
+    "prizePool": "Cash Prizes, GDG Swag & Cloud Mentorship",
+    "deadline": "2027-01-22",
+    "tier": "MAJOR GDG COMMUNITY FLAGSHIP",
+    "featured": false,
+    "summary": "Season 4 of the massive GDG-backed hackathon kicking off January 22, 2027, bringing together 1,000+ student and community builders across AI, Android, Web, and Cloud.",
+    "portalUrl": "https://devfolio.co/hackathons",
+    "techStack": [
+      "Gemini API",
+      "Android / Kotlin",
+      "Flutter",
+      "Firebase",
+      "Next.js",
+      "Google Cloud"
+    ],
+    "tracks": [
+      "\ud83d\udcf1 Mobile & Android Innovation (Offline-capable apps, on-device ML)",
+      "\u2728 Gemini & Applied Generative AI (Multimodal apps, campus assistants)",
+      "\ud83c\udf10 Scalable Web & Cloud (Real-time Firebase / Cloud Run architectures)"
+    ],
+    "rubric": {
+      "userExperience": "Polished mobile or web interface tested across real viewports",
+      "technicalExecution": "Clean architecture and reliable live demonstration"
+    },
+    "archetypes": [
+      {
+        "title": "Role 1: Android / Cross-Platform Dev",
+        "desc": "Builds smooth native or Flutter client experiences."
+      },
+      {
+        "title": "Role 2: Cloud & Gemini AI Engineer",
+        "desc": "Implements backend APIs, Firebase sync, and multimodal AI calls."
+      }
+    ]
+  },
+  {
+    "id": "twilio-voice-ai-2027",
+    "title": "Twilio Voice AI Hackathon",
+    "headline": "Real-Time Conversational Voice Agents & Programmable Communications",
+    "organizer": "Twilio & Devpost",
+    "category": "ai",
+    "region": "global",
+    "mode": "Online (Devpost Global Virtual)",
+    "regStatus": "open",
+    "prizePool": "$30,000 USD + Twilio Credits",
+    "deadline": "2027-01-25",
+    "tier": "GLOBAL VOICE AI & TELEPHONY CHALLENGE",
+    "featured": false,
+    "summary": "Build ultra-low-latency conversational voice AI agents, multilingual support hotlines, and programmable audio workflows before January 25, 2027.",
+    "portalUrl": "https://devpost.com/hackathons",
+    "techStack": [
+      "Twilio Voice API",
+      "WebSockets",
+      "WebRTC",
+      "Python / Node.js",
+      "Speech-to-Text",
+      "LLM Streaming"
+    ],
+    "tracks": [
+      "\ud83c\udf99\ufe0f Real-Time Voice Assistants (Sub-second barge-in, streaming audio pipelines)",
+      "\ud83c\udfe5 Emergency, Healthcare & Accessibility Hotlines (Multilingual voice triage)",
+      "\ud83d\udcde Autonomous Operations & Scheduling Agents (Verified booking and verification calls)"
+    ],
+    "rubric": {
+      "voiceLatency": "Natural conversational pacing, barge-in handling, and clear audio",
+      "twilioIntegration": "Deep, reliable integration with Twilio Media Streams or Voice SDKs"
+    },
+    "archetypes": [
+      {
+        "title": "Role 1: Real-Time Audio & WebSocket Dev",
+        "desc": "Streams bidirectional audio frames between Twilio and ASR/TTS models."
+      },
+      {
+        "title": "Role 2: Conversational AI Engineer",
+        "desc": "Tunes turn-taking, tool execution, and guardrails."
+      }
+    ]
+  },
+  {
+    "id": "hackcelerate-2027",
+    "title": "Hackcelerate '27 \u2014 SRM Ramapuram",
+    "headline": "24-Hour National Hackathon Spanning Web3, IoT, Healthcare & FinTech",
+    "organizer": "SRM Institute of Science & Technology, Ramapuram, Chennai",
+    "category": "web3",
+    "region": "india",
+    "mode": "In-Person (SRM Ramapuram Campus, Chennai)",
+    "regStatus": "open",
+    "prizePool": "\u20b910 Lakhs+ Cash Awards, Cloud Credits & Incubation Mentorship",
+    "deadline": "2027-01-29",
+    "tier": "SOUTH INDIA NATIONAL 24-HOUR HACKATHON",
+    "featured": false,
+    "summary": "Scheduled for Jan 29\u201330, 2027 in Chennai, Hackcelerate '27 unites student builders nationwide across Web3 infrastructure, smart IoT hardware, clinical HealthTech, and inclusive FinTech.",
+    "portalUrl": "https://hackcelerate.org",
+    "techStack": [
+      "React",
+      "Solidity",
+      "Python AI",
+      "IoT / MQTT",
+      "Firebase"
+    ],
+    "tracks": [
+      "\ud83d\udd17 Web3 & Verifiable Trust (Decentralized identity and transparent public ledgers)",
+      "\ud83c\udfe5 Clinical AI & Healthcare Access (Smart triage, patient monitoring dashboards)",
+      "\ud83d\udcb3 Next-Gen FinTech Security (UPI anomaly alerts, automated micro-savings)",
+      "\ud83d\udce1 Smart IoT & Sustainable Cities (Connected environmental sensors)"
+    ],
+    "rubric": {
+      "innovation": "Novelty and real-world applicability of the prototype",
+      "execution": "Clean working build demonstrated live after the 24-hour sprint"
+    },
+    "archetypes": [
+      {
+        "title": "Role 1: Full-Stack & Smart Contract Dev",
+        "desc": "Ships clean frontend workflows backed by resilient APIs or EVM contracts."
+      }
+    ]
+  },
+  {
+    "id": "innerve-11-2027",
+    "title": "Innerve 11.0",
+    "headline": "11th Edition National Student Techno-Management Hackathon",
+    "organizer": "Army Institute of Technology (AIT) Pune \u00b7 Devfolio",
+    "category": "cyber",
+    "region": "india",
+    "mode": "In-Person (AIT Pune \u00b7 Devfolio)",
+    "regStatus": "open",
+    "prizePool": "\u20b95 Lakhs+ Cash Prizes, Hardware & Internships",
+    "deadline": "2027-01-29",
+    "tier": "PREMIER NATIONAL COLLEGIATE HACKATHON",
+    "featured": false,
+    "summary": "The 11th edition of Innerve brings top collegiate teams from across India together starting January 29, 2027 for an intense physical build sprint across AI, Cyber Security, and FinTech.",
+    "portalUrl": "https://devfolio.co/hackathons",
+    "techStack": [
+      "Python",
+      "Rust / Go",
+      "Next.js",
+      "PostgreSQL",
+      "PyTorch",
+      "Docker"
+    ],
+    "tracks": [
+      "\ud83d\udee1\ufe0f Cyber Defense & Identity Verification (Zero-trust auth, fraud detection)",
+      "\ud83e\udd16 Applied AI & Automation (Domain-specific copilots and vision pipelines)",
+      "\ud83d\udcb3 FinTech & Open Innovation (Secure payments, analytics dashboards)"
+    ],
+    "rubric": {
+      "securityAndReliability": "Clean threat modeling, input validation, and solid backend engineering",
+      "productReadiness": "End-to-end live demo built on-site during the sprint"
+    },
+    "archetypes": [
+      {
+        "title": "Role 1: Security & Backend Engineer",
+        "desc": "Implements authentication, hardened APIs, and core business logic."
+      },
+      {
+        "title": "Role 2: AI / Frontend Engineer",
+        "desc": "Builds interactive UI and integrates intelligent analytics."
+      }
+    ]
+  },
+  {
+    "id": "incursion-2027",
+    "title": "Incursion 2027 \u2014 DYPIT Pune",
+    "headline": "24-Hour National Offline Software & Deep-Tech Buildathon",
+    "organizer": "Dr. D. Y. Patil Institute of Technology, Pune & Unstop",
+    "category": "cyber",
+    "region": "india",
+    "mode": "In-Person (DYPIT Campus, Pimpri, Pune)",
+    "regStatus": "open",
+    "prizePool": "\u20b98 Lakhs+ Cash Prizes & Partner Developer Perks",
+    "deadline": "2027-01-30",
+    "tier": "WEST INDIA NATIONAL OFFLINE HACKATHON",
+    "featured": false,
+    "summary": "Running Jan 30\u201331, 2027 in Pune, Incursion 2027 challenges student squads to design high-reliability cybersecurity tools, enterprise SaaS systems, and applied AI workflows in a 24-hour offline marathon.",
+    "portalUrl": "https://unstop.com/hackathons",
+    "techStack": [
+      "Go",
+      "Python",
+      "React",
+      "Docker",
+      "PostgreSQL",
+      "LLM Tooling"
+    ],
+    "tracks": [
+      "\ud83d\udee1\ufe0f Cyber Security & Privacy Engineering (Zero-trust API gateways, anti-phishing defense)",
+      "\ud83e\udd16 Applied AI & Automation (Document intelligence, multi-agent task runners)",
+      "\ud83c\udf10 Civic & Campus Platforms (Accessible tools for university communities)"
+    ],
+    "rubric": {
+      "securityByDesign": "Safe input validation, auth hygiene, and clean architecture",
+      "usability": "Polished demo ready for immediate student or enterprise adoption"
+    },
+    "archetypes": [
+      {
+        "title": "Role 1: Security & Backend Engineer",
+        "desc": "Builds defensive microservices, audit logs, and containerized APIs."
+      }
+    ]
+  },
+  {
+    "id": "pico-space-ai-2027",
+    "title": "Build with AI \u2014 PICO Space Program",
+    "headline": "Spatial Computing, AR/VR Interaction & Embodied AI Experiences",
+    "organizer": "PICO XR & Devpost",
+    "category": "space",
+    "region": "global",
+    "mode": "Online (Devpost Global Virtual)",
+    "regStatus": "open",
+    "prizePool": "$51,000 USD + PICO XR Hardware Kits",
+    "deadline": "2027-02-01",
+    "tier": "HIGH-PRIZE GLOBAL SPATIAL AI CHALLENGE",
+    "featured": false,
+    "summary": "Create immersive spatial computing, AR/VR, and WebXR experiences infused with generative AI and interactive 3D worlds by February 1, 2027.",
+    "portalUrl": "https://devpost.com/hackathons",
+    "techStack": [
+      "WebXR",
+      "Three.js",
+      "Unity / Unreal",
+      "Spatial AI",
+      "WebGL",
+      "TypeScript"
+    ],
+    "tracks": [
+      "\ud83e\udd7d Spatial AI Companions & Copilots (3D scene understanding, voice + gaze input)",
+      "\ud83c\udf93 Interactive STEM, Simulation & Training Worlds (Physics labs, virtual campuses)",
+      "\ud83c\udf10 WebXR & Cross-Device Mixed Reality (Browser-accessible 3D spaces)"
+    ],
+    "rubric": {
+      "spatialImmersion": "Intuitive 3D ergonomics, smooth frame pacing, and spatial UX",
+      "aiIntegration": "Meaningful AI interaction inside the 3D/XR environment"
+    },
+    "archetypes": [
+      {
+        "title": "Role 1: 3D / WebXR Graphics Engineer",
+        "desc": "Builds performant Three.js or Unity XR scenes and hand/gaze controls."
+      },
+      {
+        "title": "Role 2: Multimodal AI Developer",
+        "desc": "Connects real-time voice, vision, and scene reasoning APIs."
+      }
+    ]
+  },
+  {
+    "id": "hacksprint-3-hackindia-2027",
+    "title": "Hacksprint 3.0 & HackIndia 2027 National Tour",
+    "headline": "Collegiate Web3, AI Agents & India-Scale Finals (KAHE Coimbatore x New Delhi)",
+    "organizer": "HackIndia, KAHE Coimbatore & Devfolio Partners",
+    "category": "web3",
+    "region": "india",
+    "mode": "Online + National Tour (Devfolio)",
+    "regStatus": "open",
+    "prizePool": "\u20b91 Crore+ National Pool, Grants & Venture Incubation",
+    "deadline": "2027-02-05",
+    "tier": "PAN-INDIA STUDENT WEB3 & AI SERIES",
+    "featured": false,
+    "summary": "Featuring Hacksprint 3.0 qualifiers and the HackIndia 2027 national tour across premier Indian campuses, culminating in offline final-round builds and VC pitch sessions.",
+    "portalUrl": "https://devfolio.co/hackathons",
+    "techStack": [
+      "Solidity",
+      "Zero-Knowledge (Circom)",
+      "Rust / Solana",
+      "React Native",
+      "Python AI"
+    ],
+    "tracks": [
+      "\ud83c\uddee\ud83c\uddf3 India Stack + Verifiable Credentials (Bridging public DPI with decentralized proofs)",
+      "\ud83e\udd16 Decentralized AI Compute & Agents",
+      "\ud83c\udf3e Supply Chain Provenance & Agri-Finance"
+    ],
+    "rubric": {
+      "indiaScale": "Localization, mobile performance, and sustainable unit economics",
+      "technicalSoundness": "Comprehensive contract/API testing and responsive UI"
+    },
+    "archetypes": [
+      {
+        "title": "Role 1: Lead Protocol & Mobile Builder",
+        "desc": "Integrates smart contracts with fast mobile-first user journeys."
+      }
+    ]
+  },
+  {
+    "id": "icpc-2027",
+    "title": "ICPC 2027 \u2014 International Collegiate Programming Contest",
+    "headline": "The Premier Global Algorithmic Olympiad for 3-Member University Triads",
+    "organizer": "ICPC Global Foundation & Regional Host Universities (Amritapuri / Kanpur / Chennai)",
+    "category": "algo",
+    "region": "india",
+    "mode": "In-Person (Regional Sites) & Preliminary Online Rounds",
+    "regStatus": "open",
+    "prizePool": "\u20b950 Lakhs+ Regional Awards + World Finals Golden Berets",
+    "deadline": "2027-02-06",
+    "tier": "TIER-1 GLOBAL ALGORITHMIC OLYMPIAD",
+    "featured": false,
+    "summary": "ICPC is the oldest and most prestigious algorithmic programming competition in the world. University teams of strictly 3 students solve 10\u201315 complex mathematical and algorithmic problems in 5 hours.",
+    "portalUrl": "https://icpc.global",
+    "techStack": [
+      "C++20 (GCC / Clang)",
+      "Java 21",
+      "Python 3 / PyPy3",
+      "Algorithms & Data Structures"
+    ],
+    "tracks": [
+      "\ud83e\udde9 Graph Theory & Network Flows (Dinic's, Min-Cost Max-Flow, HLD, 2-SAT)",
+      "\ud83d\udd22 Computational Number Theory & Algebra (NTT, Matrix Exponentiation, CRT)",
+      "\u26a1 Dynamic Programming & Convex Optimization (SOS DP, Li Chao Tree, Convex Hull Trick)",
+      "\ud83c\udfaf String Algorithms & Suffix Structures (Aho-Corasick, Suffix Automaton, LCP)"
+    ],
+    "rubric": {
+      "teamFormat": "Strictly 3 Enrolled University Students (Same College) + 1 Faculty Coach",
+      "scoringMatrix": "Problems Solved > Minimum Total Penalty Time (Time + 20 Min per WA)"
+    },
+    "archetypes": [
+      {
+        "title": "Role 1: Math & Graph Solver + Speed C++ Coder",
+        "desc": "Derives clean invariants on paper and implements bug-free C++20 solutions."
+      }
+    ]
+  },
+  {
+    "id": "diversion-2k27",
+    "title": "Diversion 2k27 \u2014 National Student Hackathon",
+    "headline": "36-Hour Flagship Student Open-Innovation & MLH Circuit Build",
+    "organizer": "IEM-ACM Student Chapter & Devfolio / MLH Partners",
+    "category": "ai",
+    "region": "india",
+    "mode": "Hybrid / In-Person (IEM Kolkata \u00b7 Mar 6\u20137, 2027)",
+    "regStatus": "open",
+    "prizePool": "\u20b915 Lakhs+ Cash, Swag Kits & Sponsor API Bounties",
+    "deadline": "2027-03-07",
+    "tier": "EAST INDIA FLAGSHIP COLLEGIATE HACKATHON",
+    "featured": false,
+    "summary": "One of Eastern India's premier in-person student hackathons bringing 600+ developers together for hardware hacking, open-source AI, Web3, and creative software engineering.",
+    "portalUrl": "https://devfolio.co/hackathons",
+    "techStack": [
+      "Next.js",
+      "Python",
+      "Firebase",
+      "Solidity",
+      "Arduino / Hardware"
+    ],
+    "tracks": [
+      "\ud83e\udd16 Open Source AI & Developer Tools",
+      "\ud83c\udf10 Decentralized Apps & Digital Identity",
+      "\ud83c\udf93 Student Life, Accessibility & Social Good"
+    ],
+    "rubric": {
+      "creativity": "Original concept executed cleanly within the 36-hour window",
+      "completeness": "Live repository and interactive judging demonstration"
+    },
+    "archetypes": [
+      {
+        "title": "Role 1: Rapid Prototype & UI Engineer",
+        "desc": "Builds delightful frontends and integrates sponsor APIs cleanly."
+      }
+    ]
+  },
+  {
+    "id": "minefesto-2027",
+    "title": "Minefesto 2027",
+    "headline": "36-Hour Kolkata Student Hackathon \u2014 AI/ML, Web3 & GameDev",
+    "organizer": "Minefesto Organizing Committee \u00b7 Devfolio",
+    "category": "web3",
+    "region": "india",
+    "mode": "In-Person (Kolkata \u00b7 Feb 13\u201314, 2027)",
+    "regStatus": "open",
+    "prizePool": "Cash Bounties, Sponsor Tracks & Devfolio Rewards",
+    "deadline": "2027-02-13",
+    "tier": "EAST INDIA 36-HOUR MULTI-TRACK HACKATHON",
+    "featured": false,
+    "summary": "A 36-hour student hackathon in Kolkata running February 13\u201314, 2027 with dedicated tracks for AI/ML, Web3 decentralized apps, Game Development, and Open Innovation.",
+    "portalUrl": "https://devfolio.co/hackathons",
+    "techStack": [
+      "Solidity",
+      "Python ML",
+      "Next.js",
+      "Unity / Godot",
+      "IPFS",
+      "Wagmi"
+    ],
+    "tracks": [
+      "\u26d3\ufe0f Web3 & Decentralized Protocols (Smart contracts, verifiable credentials)",
+      "\ud83e\udd16 AI / ML Systems (Applied vision, NLP, predictive models)",
+      "\ud83c\udfae Game Development & Open Innovation (Interactive mechanics, creative tools)"
+    ],
+    "rubric": {
+      "trackAlignment": "Clear depth in AI/ML, Web3, or GameDev track deliverables",
+      "demoExecution": "Playable or testable live prototype at judging tables"
+    },
+    "archetypes": [
+      {
+        "title": "Role 1: Smart Contract / ML Engineer",
+        "desc": "Implements on-chain contracts or trained ML inference modules."
+      },
+      {
+        "title": "Role 2: Frontend / Game UI Engineer",
+        "desc": "Builds interactive scenes, wallet flows, and responsive controls."
+      }
+    ]
+  },
+  {
+    "id": "google-gemini-ai-2027",
+    "title": "Google Gemini AI Global Sprint 2027",
+    "headline": "Multimodal Live API, Long-Context Agents & On-Device Gemini Nano",
+    "organizer": "Google DeepMind, Google Cloud & Google Developer Groups",
+    "category": "ai",
+    "region": "global",
+    "mode": "Online (Google Developer Community & Devpost)",
+    "regStatus": "open",
+    "prizePool": "$250,000+ in Google Cloud Credits, Cash Grants & Google I/O Passes",
+    "deadline": "2027-02-15",
+    "tier": "TIER-1 GLOBAL MULTIMODAL AI HACKATHON",
+    "featured": false,
+    "summary": "Build real-time audio, vision, and million-token reasoning applications powered by Google Gemini APIs, Firebase Genkit, and Vertex AI.",
+    "portalUrl": "https://ai.google.dev",
+    "techStack": [
+      "Gemini API (Python / JS / Go)",
+      "Vertex AI",
+      "Firebase Genkit",
+      "Next.js",
+      "Flutter"
+    ],
+    "tracks": [
+      "\ud83c\udf99\ufe0f Real-Time Multimodal Agents (Low-latency voice & camera understanding via Gemini Live API)",
+      "\ud83d\udcda Long-Context Code & Research Copilots (Reasoning across full repositories and documents)",
+      "\ud83e\udd16 Autonomous Tool-Use Workflows (Structured outputs and reliable function calling)"
+    ],
+    "rubric": {
+      "geminiCapabilities": "Meaningful use of native multimodal and long-context capabilities",
+      "technicalCompleteness": "Reproducible repo, clean UI, and live testable web or mobile demo"
+    },
+    "archetypes": [
+      {
+        "title": "Role 1: Multimodal AI & Genkit Architect",
+        "desc": "Wires streaming Gemini API calls with structured tool-use and validation."
+      }
+    ]
+  },
+  {
+    "id": "hack2027-chennai",
+    "title": "HACK.2027 \u2014 SIMATS Engineering Chennai",
+    "headline": "Flagship 24-Hour National Hybrid Robotics, AI & Autonomous Systems Finale",
+    "organizer": "SIMATS Engineering Research Wing & IEEE Robotics Society, Chennai",
+    "category": "ai",
+    "region": "india",
+    "mode": "Hybrid (Round 1 Online + On-Campus Finale Feb 18\u201319 at SIMATS Chennai)",
+    "regStatus": "open",
+    "prizePool": "\u20b912 Lakhs Cash + R&D Laboratory Fellowship Stipends",
+    "deadline": "2027-02-19",
+    "tier": "SOUTH INDIA'S FLAGSHIP HYBRID AI & ROBOTICS HACKATHON",
+    "featured": false,
+    "summary": "Following late-January online idea screening, finalist teams gather on Feb 18\u201319, 2027 in Chennai to test autonomous drones, rovers, and edge perception systems.",
+    "portalUrl": "https://devfolio.co/hackathons",
+    "techStack": [
+      "ROS 2",
+      "Python 3.12",
+      "OpenCV",
+      "C++17",
+      "Jetson Nano",
+      "Gazebo"
+    ],
+    "tracks": [
+      "\ud83d\ude97 Autonomous Navigation & SLAM (LIDAR mapping and obstacle avoidance)",
+      "\ud83d\ude81 Search-and-Rescue Computer Vision (Thermal & aerial target detection)",
+      "\ud83c\udfed Industrial Predictive Automation (High-speed defect detection)"
+    ],
+    "rubric": {
+      "arenaPerformance": "Accuracy and speed navigating physical obstacle courses",
+      "realTimeResponsiveness": "Sub-30ms inference and control loop stability"
+    },
+    "archetypes": [
+      {
+        "title": "Role 1: Robotics Control & Perception Lead",
+        "desc": "Implements ROS 2 navigation stacks and YOLO edge perception."
+      }
+    ]
+  },
+  {
+    "id": "hack-a-day-iitj-2027",
+    "title": "Hack\u2019A\u2019Day \u2014 IIT Jodhpur (Prometeo 2027)",
+    "headline": "Flagship 24-Hour Web & Mobile Engineering Hackathon at IIT Jodhpur",
+    "organizer": "Prometeo Tech Fest Team, IIT Jodhpur",
+    "category": "ai",
+    "region": "india",
+    "mode": "In-Person (IIT Jodhpur Campus)",
+    "regStatus": "open",
+    "prizePool": "\u20b912 Lakhs+ Cash, Cloud Credits & Hardware Bounties",
+    "deadline": "2027-02-25",
+    "tier": "IIT NATIONAL TECH FEST HACKATHON",
+    "featured": false,
+    "summary": "Hosted as part of Prometeo 2027 at IIT Jodhpur, Hack\u2019A\u2019Day challenges 2-to-4 member student squads to architect production-grade web, mobile, and GenAI products in a continuous 24-hour on-campus sprint.",
+    "portalUrl": "https://unstop.com/hackathons",
+    "techStack": [
+      "TypeScript",
+      "Next.js",
+      "Flutter",
+      "PyTorch",
+      "FastAPI",
+      "Docker"
+    ],
+    "tracks": [
+      "\ud83e\udd16 Agentic GenAI Systems (Autonomous multi-step workflows and RAG applications)",
+      "\ud83d\udcf1 Mobile-First India Apps (Low-latency Android/Flutter utilities for Tier-2/3 cities)",
+      "\ud83d\udd10 Zero-Trust Cloud & API Security (Automated vulnerability scanners and auth shields)"
+    ],
+    "rubric": {
+      "technicalDepth": "Clean systems architecture beyond simple API wrappers",
+      "liveDemo": "Unscripted live product walkthrough at IIT Jodhpur judging booths"
+    },
+    "archetypes": [
+      {
+        "title": "Role 1: Systems & AI Backend Lead",
+        "desc": "Builds inference pipelines, database indexing, and fast REST endpoints."
+      }
+    ]
+  },
+  {
+    "id": "kavach-2027",
+    "title": "KAVACH 2027 National Cyber Security Challenge",
+    "headline": "Defending Digital India's Critical Infrastructure & Sovereign Cyberspace",
+    "organizer": "Ministry of Home Affairs (MHA), BPR&D, I4C & AICTE",
+    "category": "cyber",
+    "region": "india",
+    "mode": "Hybrid (National Nodal Centres & Preliminary CTF)",
+    "regStatus": "open",
+    "prizePool": "\u20b925 Lakhs+ Cash Awards + Cyber Forensics Fellowships",
+    "deadline": "2027-02-25",
+    "tier": "NATIONAL APEX CYBERSECURITY HACKATHON",
+    "featured": false,
+    "summary": "KAVACH challenges student researchers to build countermeasures against financial fraud syndicates, deepfake extortion, malware APKs, and critical infrastructure threats.",
+    "portalUrl": "https://kavach.mic.gov.in",
+    "techStack": [
+      "Wireshark / Suricata",
+      "Python / Rust",
+      "Ghidra",
+      "Docker",
+      "eBPF"
+    ],
+    "tracks": [
+      "\ud83d\udd75\ufe0f Mule Account & UPI Fraud Graph Forensics",
+      "\ud83d\udee1\ufe0f Real-Time Deepfake Voice & Video Verification",
+      "\ud83d\udd12 Critical Infrastructure SCADA & APK Malware Triage"
+    ],
+    "rubric": {
+      "forensicAccuracy": "Low false-positive rate with verifiable evidence logs",
+      "throughput": "Real-time network inspection under high simulated traffic"
+    },
+    "archetypes": [
+      {
+        "title": "Role 1: Reverse Engineer & eBPF Forensics Specialist",
+        "desc": "Analyzes suspicious binaries and monitors kernel/network anomalies."
+      }
+    ]
+  },
+  {
+    "id": "nasa-space-apps-2027",
+    "title": "NASA International Space Apps Challenge 2027",
+    "headline": "Solving Planetary & Deep Space Challenges with Open Earth Observation Data",
+    "organizer": "NASA, ESA, JAXA, CSA, ISRO & Partner Space Agencies",
+    "category": "space",
+    "region": "global",
+    "mode": "Hybrid (300+ Global Local Cities & Virtual Stream)",
+    "regStatus": "open",
+    "prizePool": "Global Winner Awards, NASA Launch Invites & Open Science Grants",
+    "deadline": "2027-03-20",
+    "tier": "THE WORLD'S LARGEST SPACE & EARTH HACKATHON",
+    "featured": false,
+    "summary": "Coders, scientists, and designers collaborate using open satellite datasets from NASA, ESA, and ISRO to tackle climate telemetry, exoplanet detection, and orbital safety.",
+    "portalUrl": "https://www.spaceappschallenge.org",
+    "techStack": [
+      "NASA Open APIs",
+      "Sentinel Hub",
+      "Python / Jupyter",
+      "GeoPandas",
+      "Three.js / WebGL"
+    ],
+    "tracks": [
+      "\ud83c\udf0d Earth Observation & Wildfire Early Warning (MODIS / VIIRS thermal telemetry)",
+      "\ud83e\ude90 Exoplanet Light-Curve Classification (Kepler & TESS ML detection)",
+      "\ud83d\udef0\ufe0f Orbital Debris Tracking & Lunar Habitation Simulation"
+    ],
+    "rubric": {
+      "spaceAgencyDataUsage": "Direct use of open datasets from NASA, ESA, JAXA, or ISRO",
+      "scientificValidity": "Sound physical assumptions and compelling 3D data visualization"
+    },
+    "archetypes": [
+      {
+        "title": "Role 1: Geospatial Data & 3D WebGL Developer",
+        "desc": "Processes satellite feeds and renders interactive planetary telemetry in browser."
+      }
+    ]
+  },
+  {
+    "id": "ethglobal-cannes-2027",
+    "title": "ETHGlobal Cannes 2027",
+    "headline": "36-Hour Sprint on the French Riviera + Pragma Cannes Developer Summit",
+    "organizer": "ETHGlobal International Foundation",
+    "category": "web3",
+    "region": "global",
+    "mode": "In-Person (Palais des Festivals, Cannes, France)",
+    "regStatus": "open",
+    "prizePool": "$150,000+ USDC Bounties & Continuity Track Grants",
+    "deadline": "2027-04-16",
+    "tier": "PREMIER EUROPEAN ETHEREUM HACKATHON",
+    "featured": false,
+    "summary": "Hosted April 14\u201316, 2027 at Palais des Festivals in Cannes alongside Pragma Cannes (April 15). Supports both Classic greenfield builds and Continuity tracks extending existing Web3/AI repos.",
+    "portalUrl": "https://ethglobal.com",
+    "techStack": [
+      "Solidity",
+      "Foundry",
+      "Rust",
+      "ERC-4337",
+      "zkTLS",
+      "Viem / Wagmi"
+    ],
+    "tracks": [
+      "\ud83c\udfad Cryptographic Privacy & zkTLS (Private Web2 proofs verified on-chain)",
+      "\u26a1 Modular Rollups & Data Availability (Celestia, EigenDA, Superchain)",
+      "\ud83e\udd16 Autonomous On-Chain AI Agents & DeFi Continuity Track"
+    ],
+    "rubric": {
+      "ecosystemNovelty": "Pioneering smart contract or cryptographic workflows",
+      "liveDemoQuality": "Verified testnet execution with clean Foundry repository"
+    },
+    "archetypes": [
+      {
+        "title": "Role 1: Lead Smart Contract & zkTLS Engineer",
+        "desc": "Builds audited Solidity primitives and verifiable zero-knowledge proofs."
+      }
+    ]
+  },
+  {
+    "id": "ethglobal-new-york-2027",
+    "title": "ETHGlobal New York 2027",
+    "headline": "Decentralized Finance, Institutional RWA & Verifiable AI Alongside ETHConf",
+    "organizer": "ETHGlobal International Foundation",
+    "category": "web3",
+    "region": "global",
+    "mode": "In-Person (New York City, USA)",
+    "regStatus": "open",
+    "prizePool": "$175,000+ USDC Bounties + NYC Venture Capital Pitch Sessions",
+    "deadline": "2027-06-16",
+    "tier": "TIER-1 GLOBAL FINANCIAL CAPITAL HACKATHON",
+    "featured": false,
+    "summary": "Scheduled June 14\u201316, 2027 alongside ETHConf 2027 in NYC, bringing 1,800+ engineers together to build programmable finance, ZK compliance, and institutional RWA rails.",
+    "portalUrl": "https://ethglobal.com",
+    "techStack": [
+      "Solidity 0.8.28",
+      "Foundry",
+      "EigenLayer",
+      "Uniswap v4 Hooks",
+      "ZK-SNARKs"
+    ],
+    "tracks": [
+      "\ud83c\udfdb\ufe0f Institutional RWAs & Zero-Knowledge Compliance",
+      "\ud83e\udd84 Uniswap v4 Hooks & Next-Gen Liquidity Routing",
+      "\u26a1 Restaking & Actively Validated AI Oracles"
+    ],
+    "rubric": {
+      "financialInnovation": "Original economic design solving institutional settlement friction",
+      "mathematicalSoundness": "Rigorous AMM invariants and precision-safe contract math"
+    },
+    "archetypes": [
+      {
+        "title": "Role 1: Financial Engineer & Solidity Quant",
+        "desc": "Designs Uniswap v4 hooks and verifies invariant safety with Foundry fuzzing."
+      }
+    ]
+  },
+  {
+    "id": "ethglobal-tokyo-2027",
+    "title": "ETHGlobal Tokyo 2027",
+    "headline": "APAC's Marquee Ethereum Hackathon + Pragma Tokyo (Aug 23\u201325, 2027)",
+    "organizer": "ETHGlobal International Foundation",
+    "category": "web3",
+    "region": "global",
+    "mode": "In-Person (Tokyo, Japan)",
+    "regStatus": "open",
+    "prizePool": "$150,000+ USDC Bounties & APAC Ecosystem Grants",
+    "deadline": "2027-08-25",
+    "tier": "APAC TIER-1 ETHEREUM SUMMIT & HACKATHON",
+    "featured": false,
+    "summary": "Scheduled August 23\u201325, 2027 with Pragma Tokyo on August 24, uniting Asian and global Web3 builders around consumer crypto, gaming, privacy, and agentic economies.",
+    "portalUrl": "https://ethglobal.com",
+    "techStack": [
+      "Solidity",
+      "Cairo / Starknet",
+      "Foundry",
+      "Next.js",
+      "Passkeys / ERC-4337"
+    ],
+    "tracks": [
+      "\ud83c\udfae Consumer Crypto, Gaming & Social Identity",
+      "\ud83d\udd10 Zero-Knowledge Privacy & Mobile Wallets",
+      "\ud83e\udd16 Autonomous Cross-Border Payment Agents"
+    ],
+    "rubric": {
+      "userOnboarding": "Seamless seedless UX built for mainstream mobile users",
+      "liveDeployment": "Functioning contracts and live interactive web app"
+    },
+    "archetypes": [
+      {
+        "title": "Role 1: Consumer Web3 & Account Abstraction Dev",
+        "desc": "Implements passkey signers and gas-sponsored transaction flows."
+      }
+    ]
+  },
+  {
+    "id": "nex-verse-2027",
+    "title": "NEX VERSE 2027 (MLH Hack Days)",
+    "headline": "Rapid AI & Gemini Prototyping Sprint at IEM Salt Lake",
+    "organizer": "Major League Hacking (MLH) & IEM Kolkata",
+    "category": "ai",
+    "region": "india",
+    "mode": "In-Person (Kolkata, India)",
+    "regStatus": "open",
+    "prizePool": "MLH Season Prizes, Cloud Credits & Swag",
+    "deadline": "2027-01-09",
+    "tier": "OFFICIAL MLH HACK DAYS EVENT",
+    "featured": false,
+    "summary": "Hosted January 9, 2027 at IEM Salt Lake, Kolkata, NEX VERSE brings student builders together for rapid prototyping and applied AI integration with Gemini APIs.",
+    "portalUrl": "https://mlh.io",
+    "techStack": ["Gemini API", "Python", "React", "Firebase", "Node.js"],
+    "tracks": [
+      "Applied Generative AI & Campus Assistants",
+      "Full-Stack Rapid Prototypes"
+    ],
+    "rubric": {
+      "velocity": "Working demo built and shipped within the Hack Day sprint",
+      "usefulness": "Clear problem fit for student workflows"
+    },
+    "archetypes": [
+      { "title": "Role 1: AI & Frontend Prototyper", "desc": "Ships fast LLM-powered user flows and polished UI." }
+    ]
+  },
+  {
+    "id": "defy-27-web3",
+    "title": "DeFy '27 — Build Beyond Boundaries",
+    "headline": "Decentralized Web3, Privacy & Next-Gen Consumer Protocols",
+    "organizer": "VIT Chennai & Web3 Community",
+    "category": "web3",
+    "region": "india",
+    "mode": "Hybrid / In-Person (Kovilancheri, India)",
+    "regStatus": "open",
+    "prizePool": "\u20b9100,000 INR Prize Pool + Ecosystem Grants",
+    "deadline": "2027-01-10",
+    "tier": "FEATURED INDIAN WEB3 STUDENT HACKATHON",
+    "featured": false,
+    "summary": "Running January 8\u201310, 2027, DeFy '27 challenges builders across DeFi, zero-knowledge identity, and decentralized consumer tooling.",
+    "portalUrl": "https://devpost.com/hackathons",
+    "techStack": ["Solidity", "Next.js", "TypeScript", "Polygon / Base", "Ethers.js"],
+    "tracks": [
+      "DeFi & Programmable Payments",
+      "ZK Identity & Decentralized Apps"
+    ],
+    "rubric": {
+      "contractSafety": "Clean deployed testnet contracts and transparent logic",
+      "ux": "Smooth wallet onboarding and real-time transaction feedback"
+    },
+    "archetypes": [
+      { "title": "Role 1: Solidity & dApp Engineer", "desc": "Deploys verified contracts and connects Web3 frontend hooks." }
+    ]
+  },
+  {
+    "id": "hack-nexus-2027",
+    "title": "Hack Nexus 2027",
+    "headline": "Offline Student Innovation & Full-Stack Buildathon",
+    "organizer": "Hack Nexus Community / Devfolio",
+    "category": "fullstack",
+    "region": "india",
+    "mode": "In-Person (Nagpur, India)",
+    "regStatus": "open",
+    "prizePool": "Partner Cash Bounties + Devfolio Verified Merch",
+    "deadline": "2027-01-24",
+    "tier": "FEATURED CAMPUS BUILDATHON",
+    "featured": false,
+    "summary": "Starting January 24, 2027 in Nagpur via Devfolio, uniting student hackers around AI productivity, cloud systems, and campus software.",
+    "portalUrl": "https://devfolio.co/hackathons",
+    "techStack": ["React", "FastAPI", "PostgreSQL", "Tailwind", "Docker"],
+    "tracks": ["Full-Stack Campus SaaS", "AI Workflow Automation"],
+    "rubric": { "execution": "End-to-end deployed prototype with live database persistence" },
+    "archetypes": [{ "title": "Role 1: Full-Stack Product Builder", "desc": "Owns UI, API endpoints, and deployment." }]
+  },
+  {
+    "id": "makeathon-9-2027",
+    "title": "Makeathon 9.0",
+    "headline": "Hardware, Embedded IoT & Full-Stack Engineering Sprint",
+    "organizer": "Makeathon Organizing Team / Devfolio",
+    "category": "hardware",
+    "region": "india",
+    "mode": "In-Person (India)",
+    "regStatus": "open",
+    "prizePool": "Hardware Grants, Cash Prizes & Sponsor Bounties",
+    "deadline": "2027-01-30",
+    "tier": "PREMIER HARDWARE & IOT MAKEATHON",
+    "featured": false,
+    "summary": "Launching January 30, 2027 offline on Devfolio, challenging student engineers across robotics, smart sensors, and edge AI prototypes.",
+    "portalUrl": "https://devfolio.co/hackathons",
+    "techStack": ["ESP32", "Python", "C++", "MQTT", "TinyML"],
+    "tracks": ["Robotics & Smart Campus Hardware", "Edge AI & Telemetry"],
+    "rubric": { "hardwareDemo": "Live working sensor/actuator build with dashboard" },
+    "archetypes": [{ "title": "Role 1: Embedded & Edge AI Engineer", "desc": "Wires hardware telemetry to real-time web controls." }]
+  },
+  {
+    "id": "hacktu-8-thapar-2027",
+    "title": "HackTU 8.0 — Thapar Institute",
+    "headline": "Patiala's Flagship Annual Student Hackathon (Feb 6\u20137, 2027)",
+    "organizer": "CCS Thapar Institute / Devfolio",
+    "category": "ai",
+    "region": "india",
+    "mode": "In-Person (Patiala, India)",
+    "regStatus": "open",
+    "prizePool": "Cash Pool + Internship Interviews & Cloud Credits",
+    "deadline": "2027-02-07",
+    "tier": "TIER-1 UNIVERSITY FLAGSHIP HACKATHON",
+    "featured": false,
+    "summary": "Held February 6\u20137, 2027 at Thapar Institute of Engineering & Technology, gathering top campus teams for a 24-hour AI, Web3, and FinTech sprint.",
+    "portalUrl": "https://devfolio.co/hackathons",
+    "techStack": ["PyTorch", "Next.js", "TypeScript", "Firebase", "Solidity"],
+    "tracks": ["Applied AI & Agents", "FinTech & Open Innovation"],
+    "rubric": { "innovation": "Novel technical approach backed by live demo" },
+    "archetypes": [{ "title": "Role 1: ML & Systems Lead", "desc": "Designs inference backend and real-time UX." }]
+  },
+  {
+    "id": "developerweek-2027",
+    "title": "DeveloperWeek 2027 Hackathon",
+    "headline": "Enterprise AI, Cloud APIs & Developer Tooling Challenge",
+    "organizer": "DeveloperWeek / Devpost",
+    "category": "fullstack",
+    "region": "global",
+    "mode": "Hybrid (Santa Clara, CA + Online)",
+    "regStatus": "open",
+    "prizePool": "$13,000+ Cash & Sponsor Bounties",
+    "deadline": "2027-02-11",
+    "tier": "GLOBAL ENTERPRISE DEVELOPER HACKATHON",
+    "featured": false,
+    "summary": "Online build runs January 25\u2013February 11, 2027 alongside the Santa Clara in-person sprint (Feb 9\u201311), featuring corporate API bounties across AI and dev tools.",
+    "portalUrl": "https://devpost.com/hackathons",
+    "techStack": ["TypeScript", "Python", "REST / GraphQL", "Docker", "Kubernetes"],
+    "tracks": ["AI Developer Workflows", "Cloud Infrastructure & APIs"],
+    "rubric": { "apiIntegration": "Clean sponsor API usage and production reliability" },
+    "archetypes": [{ "title": "Role 1: API & Cloud Integration Engineer", "desc": "Connects sponsor SDKs into scalable production apps." }]
+  },
+  {
+    "id": "treehacks-2027",
+    "title": "TreeHacks 2027 — Stanford University",
+    "headline": "Stanford's Flagship 36-Hour Global Student Hackathon",
+    "organizer": "TreeHacks Stanford",
+    "category": "ai",
+    "region": "global",
+    "mode": "In-Person (Stanford, CA)",
+    "regStatus": "open",
+    "prizePool": "$100,000+ Prizes, Travel Grants & Founder Mentorship",
+    "deadline": "2027-02-14",
+    "tier": "TIER-1 GLOBAL UNIVERSITY HACKATHON",
+    "featured": true,
+    "summary": "Taking place February 12\u201314, 2027 at Stanford University, bringing student builders worldwide together across AI, healthcare, climate, and frontier systems.",
+    "portalUrl": "https://www.treehacks.com",
+    "techStack": ["PyTorch", "Next.js", "TypeScript", "WebRTC", "Rust"],
+    "tracks": ["Frontier AI & Reasoning", "Health, Climate & Civic Impact", "Security & Privacy"],
+    "rubric": { "ambition": "Bold technical execution with compelling live demo" },
+    "archetypes": [{ "title": "Role 1: Full-Stack AI Builder", "desc": "Ships interactive model demos with clean systems design." }]
+  },
+  {
+    "id": "atm-agentic-payments-2027",
+    "title": "ATM: Agents, Trust & Money 2.0",
+    "headline": "Autonomous AI Agents, Crypto Wallets & Verifiable Payments",
+    "organizer": "ATM Toronto / Devpost",
+    "category": "web3",
+    "region": "global",
+    "mode": "In-Person & Hybrid (Toronto, Canada)",
+    "regStatus": "open",
+    "prizePool": "CAD $2,223+ Bounties & Ecosystem Support",
+    "deadline": "2027-02-28",
+    "tier": "SPECIALIZED AGENTIC COMMERCE HACKATHON",
+    "featured": false,
+    "summary": "Running February 21\u201328, 2027, exploring autonomous AI agents holding wallets, executing programmatic payments, and settling trustlessly.",
+    "portalUrl": "https://devpost.com/hackathons",
+    "techStack": ["TypeScript", "Solidity", "Coinbase AgentKit", "LangGraph", "Base"],
+    "tracks": ["Agentic Wallets & x402 Payments", "Verifiable Agent Identity"],
+    "rubric": { "trustModel": "Safe spending guardrails and auditable agent execution" },
+    "archetypes": [{ "title": "Role 1: Agent & Payment Protocol Dev", "desc": "Implements policy-bounded autonomous transactions." }]
+  },
+  {
+    "id": "hacklytics-2027-gt",
+    "title": "Hacklytics 2027 — Georgia Tech (MLH)",
+    "headline": "Premier Data Science, Analytics & Machine Learning Hackathon",
+    "organizer": "Data Science @ Georgia Tech / MLH",
+    "category": "ai",
+    "region": "global",
+    "mode": "In-Person (Atlanta, GA)",
+    "regStatus": "open",
+    "prizePool": "Major Cash Prizes, ML Compute & MLH Honors",
+    "deadline": "2027-02-28",
+    "tier": "PREMIER MLH DATA SCIENCE & ML HACKATHON",
+    "featured": false,
+    "summary": "Hosted February 26\u201328, 2027 by Georgia Tech and MLH, uniting top student ML researchers and builders for predictive modeling and applied AI.",
+    "portalUrl": "https://mlh.io",
+    "techStack": ["Python", "PyTorch", "scikit-learn", "DuckDB", "Streamlit"],
+    "tracks": ["Applied Machine Learning", "Sports, Finance & Healthcare Analytics"],
+    "rubric": { "modelRigor": "Clear validation metrics, feature engineering, and interactive visualization" },
+    "archetypes": [{ "title": "Role 1: Data Scientist & ML Engineer", "desc": "Trains reproducible pipelines and interactive model dashboards." }]
+  },
+  {
+    "id": "nebius-ai-builder-2027",
+    "title": "Nebius AI Builder Hackathon",
+    "headline": "High-Throughput Inference, Automation & AI Agents Sprint",
+    "organizer": "Nebius AI / Devpost",
+    "category": "ai",
+    "region": "global",
+    "mode": "Online (Global)",
+    "regStatus": "open",
+    "prizePool": "$50,000 in Cash & Cloud GPU Credits",
+    "deadline": "2027-03-11",
+    "tier": "GLOBAL $50K AI INFRASTRUCTURE HACKATHON",
+    "featured": true,
+    "summary": "Running online through March 11, 2027 with $50,000 in prizes for builders shipping scalable multi-agent workflows, inference apps, and developer automation.",
+    "portalUrl": "https://devpost.com/hackathons",
+    "techStack": ["Python", "vLLM", "FastAPI", "React", "Docker"],
+    "tracks": ["Multi-Agent Automation", "High-Speed Inference & Multimodal Tools"],
+    "rubric": { "scalability": "Low-latency inference architecture and measurable automation value" },
+    "archetypes": [{ "title": "Role 1: AI Systems & Inference Engineer", "desc": "Optimizes model routing, caching, and streaming UI." }]
+  },
+  {
+    "id": "ethdenver-2027",
+    "title": "ETHDenver 2027 (10th Edition + brAInstorm)",
+    "headline": "Rendezvous Week: Web3, Digital Privacy, Robotics & AI Track",
+    "organizer": "SporkDAO / ETHDenver",
+    "category": "web3",
+    "region": "global",
+    "mode": "In-Person (Denver, CO)",
+    "regStatus": "open",
+    "prizePool": "$250,000+ Protocol Bounties & SporkDAO Grants",
+    "deadline": "2027-03-25",
+    "tier": "FLAGSHIP NORTH AMERICAN WEB3 & AI FESTIVAL",
+    "featured": true,
+    "summary": "Marking its 10th edition March 22\u201326, 2027 (main conference March 24\u201325) in Denver, spanning decentralized systems, privacy, robotics, and the brAInstorm AI hackathon.",
+    "portalUrl": "https://www.ethdenver.com",
+    "techStack": ["Solidity", "Rust", "ZK-SNARKs", "Python", "TypeScript"],
+    "tracks": ["brAInstorm AI Agents", "Zero-Knowledge Privacy & DeFi", "Robotics & DePIN"],
+    "rubric": { "impact": "Open-source composable protocol or verifiable AI agent shipped live" },
+    "archetypes": [{ "title": "Role 1: Protocol & ZK AI Engineer", "desc": "Bridges verifiable on-chain state with autonomous agents." }]
+  },
+  {
+    "id": "hacksmart-2-gurgaon-2027",
+    "title": "Hacksmart 2.0 \u2014 Gurgaon",
+    "headline": "Hybrid NCR Engineering Sprint with \u20b93.7 Lakhs Prize Pool",
+    "organizer": "Hacksmart Organizers / Unstop",
+    "category": "ai",
+    "region": "india",
+    "mode": "Hybrid (Gurgaon, Haryana)",
+    "regStatus": "open",
+    "prizePool": "\u20b93.7 Lakhs Cash Pool + Partner Perks",
+    "deadline": "2027-01-15",
+    "tier": "HIGH-STAKES INDIA HYBRID HACKATHON",
+    "featured": true,
+    "summary": "Running hybrid in Gurgaon with registrations closing January 15, 2027 for teams of 1\u20134 builders tackling real-world AI, SaaS, and smart automation challenges.",
+    "portalUrl": "https://unstop.com/hackathons",
+    "techStack": ["Python", "Next.js", "FastAPI", "PostgreSQL", "Docker"],
+    "tracks": ["Applied AI & Automation", "Full-Stack Campus & Enterprise SaaS"],
+    "rubric": { "impact": "Practical problem fit with working end-to-end demo" },
+    "archetypes": [{ "title": "Role 1: Full-Stack AI Lead", "desc": "Ships backend inference APIs and clean web flows." }]
+  },
+  {
+    "id": "opencode-iiita-2027",
+    "title": "OpenCode 2027 \u2014 IIIT Allahabad",
+    "headline": "National Open-Source Engineering Marathon by GeekHaven IIITA",
+    "organizer": "IIIT Allahabad / Unstop",
+    "category": "fullstack",
+    "region": "india",
+    "mode": "Online (All India)",
+    "regStatus": "open",
+    "prizePool": "\u20b980,000 Prize Pool + Open-Source Honors",
+    "deadline": "2027-01-16",
+    "tier": "IIIT NATIONAL OPEN-SOURCE EVENT",
+    "featured": false,
+    "summary": "Hosted by IIIT Allahabad with registrations open through January 16, 2027, challenging contributors across open-source web, AI, systems, and developer tooling repositories.",
+    "portalUrl": "https://unstop.com/hackathons",
+    "techStack": ["TypeScript", "Python", "Go", "React", "Git"],
+    "tracks": ["Open-Source Web & Developer Tools", "AI & Systems Issues"],
+    "rubric": { "codeQuality": "Clean merged pull requests, tests, and documentation" },
+    "archetypes": [{ "title": "Role 1: Open-Source Contributor", "desc": "Resolves high-impact issues with tested PRs." }]
+  },
+  {
+    "id": "bengaluru-hacks-2027",
+    "title": "Bengaluru Hacks 2027",
+    "headline": "AI/ML, Agentic AI, Cybersecurity & Startup Innovation Sprint",
+    "organizer": "Bengaluru Builders / Unstop",
+    "category": "ai",
+    "region": "india",
+    "mode": "Online / Bengaluru Hub",
+    "regStatus": "open",
+    "prizePool": "\u20b960,000 Cash + Pre-Placement Offers (PPOs)",
+    "deadline": "2027-01-17",
+    "tier": "BENGALURU TECH HUB HACKATHON",
+    "featured": false,
+    "summary": "Free-to-enter hackathon closing registrations January 17, 2027 across Generative/Agentic AI, web/mobile engineering, cybersecurity, blockchain, and startup innovation.",
+    "portalUrl": "https://unstop.com/hackathons",
+    "techStack": ["Python", "LangGraph", "React Native", "Node.js", "Solidity"],
+    "tracks": ["Generative & Agentic AI", "Cybersecurity, Web & Blockchain"],
+    "rubric": { "productReadiness": "Production polish and startup pitch viability" },
+    "archetypes": [{ "title": "Role 1: Agentic AI & Full-Stack Dev", "desc": "Builds autonomous workflows and interactive demos." }]
+  },
+  {
+    "id": "hack-devengers-3-2027",
+    "title": "Hack Devengers 3.0",
+    "headline": "Solo National Engineering & Rapid Prototyping Challenge",
+    "organizer": "Devengers Community / Unstop",
+    "category": "fullstack",
+    "region": "india",
+    "mode": "Online (All India \u00b7 Solo)",
+    "regStatus": "open",
+    "prizePool": "\u20b970,000 Prize Pool",
+    "deadline": "2027-01-23",
+    "tier": "NATIONAL ONLINE SOLO HACKATHON",
+    "featured": false,
+    "summary": "Online solo engineering challenge with registrations open through January 23, 2027 and a \u20b970,000 prize pool for fast end-to-end software builders.",
+    "portalUrl": "https://unstop.com/hackathons",
+    "techStack": ["React", "Next.js", "Python", "Firebase", "Tailwind CSS"],
+    "tracks": ["Solo Full-Stack & AI Prototypes"],
+    "rubric": { "speedAndPolish": "Solo architectural depth and shipped UX" },
+    "archetypes": [{ "title": "Role 1: Solo Full-Stack Builder", "desc": "Delivers frontend, backend, and deployment solo." }]
+  },
+  {
+    "id": "beachhack-s8-kerala-2027",
+    "title": "BeachHack Season 8 \u2014 Kerala",
+    "headline": "India's 36-Hour Coastal Offline Hackathon at Chavakkad Beach",
+    "organizer": "Christ College of Engineering / BeachHack",
+    "category": "ai",
+    "region": "india",
+    "mode": "In-Person (Thrissur, Kerala)",
+    "regStatus": "open",
+    "prizePool": "\u20b915 Lakh+ Overall Prize Pool",
+    "deadline": "2027-02-07",
+    "tier": "ICONIC 36-HR INDIA COASTAL HACKATHON",
+    "featured": true,
+    "summary": "Held February 5\u20137, 2027 at Chavakkad Beach, Thrissur, Kerala, uniting 4-member student teams for a 36-hour build marathon with a \u20b915 Lakh+ prize pool.",
+    "portalUrl": "https://beachhack.in",
+    "techStack": ["Python", "React", "Flutter", "Firebase", "ESP32"],
+    "tracks": ["AI & Coastal Sustainability", "Open Innovation & Consumer Tech"],
+    "rubric": { "execution": "Working 36-hour prototype built on-site" },
+    "archetypes": [{ "title": "Role 1: Rapid Prototype & UI Engineer", "desc": "Ships resilient live demos during the 36-hour sprint." }]
+  },
+  {
+    "id": "eclipse-7-india-2027",
+    "title": "ECLIPSE 7.0 \u2014 India",
+    "headline": "National Offline Open-Innovation Student Hackathon",
+    "organizer": "ECLIPSE Organizing Committee / Devfolio",
+    "category": "fullstack",
+    "region": "india",
+    "mode": "In-Person (India)",
+    "regStatus": "open",
+    "prizePool": "Cash Rewards, Cloud Credits & Devfolio Perks",
+    "deadline": "2027-02-18",
+    "tier": "DEVFOLIO OFFLINE BUILDATHON",
+    "featured": false,
+    "summary": "Opening mid-February 2027 on Devfolio with an offline open-innovation build track for student engineering teams across India.",
+    "portalUrl": "https://devfolio.co/hackathons",
+    "techStack": ["Next.js", "Python", "TypeScript", "PostgreSQL", "Tailwind"],
+    "tracks": ["Open Innovation & Applied AI"],
+    "rubric": { "originality": "Creative engineering solution and clean UX" },
+    "archetypes": [{ "title": "Role 1: Product & Systems Builder", "desc": "Owns core architecture and demo flow." }]
+  },
+  {
+    "id": "project-jupyter-ait-pune-2027",
+    "title": "Project Jupyter AI/ML \u2014 AIT Pune",
+    "headline": "Applied Machine Learning & Data Science Challenge",
+    "organizer": "Army Institute of Technology, Pune / Unstop",
+    "category": "ai",
+    "region": "india",
+    "mode": "Online (All India \u00b7 Solo)",
+    "regStatus": "open",
+    "prizePool": "\u20b930,000 Prize Pool",
+    "deadline": "2027-03-01",
+    "tier": "AIT PUNE NATIONAL AI/ML CHALLENGE",
+    "featured": false,
+    "summary": "Organized by Army Institute of Technology, Pune with registrations open through March 1, 2027 for solo ML builders crafting reproducible Python and Jupyter solutions.",
+    "portalUrl": "https://unstop.com/hackathons",
+    "techStack": ["Python", "Jupyter", "PyTorch", "scikit-learn", "Pandas"],
+    "tracks": ["Machine Learning & Predictive Modeling"],
+    "rubric": { "accuracy": "Reproducible notebook pipeline and validation metrics" },
+    "archetypes": [{ "title": "Role 1: ML Researcher", "desc": "Develops clean notebooks, feature pipelines, and evaluation." }]
+  },
+  {
+    "id": "day-zero-india-2027",
+    "title": "DAY ZERO 2027",
+    "headline": "Early-March Offline Product & Systems Hackathon",
+    "organizer": "DAY ZERO Community / Devfolio",
+    "category": "fullstack",
+    "region": "india",
+    "mode": "In-Person (India)",
+    "regStatus": "open",
+    "prizePool": "Cash Bounties & Sponsor Tracks",
+    "deadline": "2027-03-06",
+    "tier": "DEVFOLIO SPRING INDIA HACKATHON",
+    "featured": false,
+    "summary": "Launching March 6, 2027 offline via Devfolio, gathering campus hackers for zero-to-one product engineering and rapid prototyping.",
+    "portalUrl": "https://devfolio.co/hackathons",
+    "techStack": ["React", "FastAPI", "Supabase / Firebase", "Python", "TypeScript"],
+    "tracks": ["Zero-to-One AI Products", "Web & Mobile Systems"],
+    "rubric": { "shipping": "Live deployed MVP built from scratch" },
+    "archetypes": [{ "title": "Role 1: Zero-to-One Product Engineer", "desc": "Turns fresh ideas into working prototypes fast." }]
+  },
+  {
+    "id": "cognizance-iit-roorkee-2027",
+    "title": "Cognizance 2027 \u2014 IIT Roorkee",
+    "headline": "IIT Roorkee's Annual Technical Festival & 36-Hr Hackathons",
+    "organizer": "IIT Roorkee Cognizance",
+    "category": "ai",
+    "region": "india",
+    "mode": "In-Person (Roorkee, Uttarakhand)",
+    "regStatus": "open",
+    "prizePool": "\u20b910 Lakh+ Festival Prize Pool + Corporate Internships",
+    "deadline": "2027-03-21",
+    "tier": "TIER-1 IIT FLAGSHIP TECHFEST HACKATHON",
+    "featured": true,
+    "summary": "Hosted in March 2027 at IIT Roorkee, featuring 36-hour full-stack, AI/ML, cybersecurity, and hardware engineering hackathons alongside national student competitions.",
+    "portalUrl": "https://cognizance.org.in",
+    "techStack": ["Python", "PyTorch", "C++", "React", "Robotics / ROS"],
+    "tracks": ["Applied AI & FinTech", "Hardware, Robotics & Cybersecurity"],
+    "rubric": { "depth": "Strong engineering fundamentals and live campus demo" },
+    "archetypes": [{ "title": "Role 1: AI & Systems Architect", "desc": "Leads model design and full-stack integration." }]
+  },
+  {
+    "id": "hacktonix-27-india",
+    "title": "Hacktonix '27",
+    "headline": "Late-March Offline Open-Innovation Hackathon",
+    "organizer": "Hacktonix Team / Devfolio",
+    "category": "fullstack",
+    "region": "india",
+    "mode": "In-Person (India)",
+    "regStatus": "open",
+    "prizePool": "Cash Prizes & Devfolio Community Grants",
+    "deadline": "2027-03-27",
+    "tier": "DEVFOLIO MARCH OFFLINE HACKATHON",
+    "featured": false,
+    "summary": "Starting around March 27, 2027 offline via Devfolio with an open-innovation theme welcoming student builders across software and AI.",
+    "portalUrl": "https://devfolio.co/hackathons",
+    "techStack": ["TypeScript", "Next.js", "Python", "Docker", "Firebase"],
+    "tracks": ["Open Innovation & Applied AI"],
+    "rubric": { "innovation": "Novel technical build and clear problem fit" },
+    "archetypes": [{ "title": "Role 1: Full-Stack Developer", "desc": "Builds responsive interfaces and reliable APIs." }]
+  },
+  {
+    "id": "educ-a-thon-27-kolkata",
+    "title": "EDUC-A-THON '27 \u2014 Kolkata",
+    "headline": "Immersive Offline Developer & Designer Buildathon (Mar 27\u201328)",
+    "organizer": "Kolkata Builder Community / Devfolio",
+    "category": "ai",
+    "region": "india",
+    "mode": "In-Person (Kolkata, West Bengal)",
+    "regStatus": "open",
+    "prizePool": "Cash Bounties, Swag & Cloud Credits",
+    "deadline": "2027-03-28",
+    "tier": "EAST INDIA OFFLINE DEVELOPER HACKATHON",
+    "featured": false,
+    "summary": "Scheduled March 27\u201328, 2027 in Kolkata on Devfolio, bringing developers and designers together for an immersive EdTech, AI, and web engineering sprint.",
+    "portalUrl": "https://devfolio.co/hackathons",
+    "techStack": ["React", "Python", "Gemini API", "Node.js", "Tailwind CSS"],
+    "tracks": ["EdTech & Learning Copilots", "Design Systems & Web Apps"],
+    "rubric": { "designAndExecution": "Thoughtful UX paired with live working code" },
+    "archetypes": [{ "title": "Role 1: EdTech AI & Design Builder", "desc": "Crafts intuitive study workflows and fast backends." }]
+  },
+  {
+    "id": "vibe-coding-2027",
+    "title": "Vibe Coding Hackathon 2027",
+    "headline": "AI-Assisted Prompt Engineering & Rapid App Building Sprint",
+    "organizer": "Unstop Community",
+    "category": "ai",
+    "region": "india",
+    "mode": "Online (All India \u00b7 Teams 1\u20132)",
+    "regStatus": "open",
+    "prizePool": "Cash Rewards, Featured Badges & Developer Perks",
+    "deadline": "2027-01-12",
+    "tier": "EARLY-JAN 2027 INDIA AI BUILDING SPRINT",
+    "featured": false,
+    "summary": "Online sprint closing early January 2027 for solo builders and 2-person teams shipping production apps rapidly using AI coding copilots and modern web stacks.",
+    "portalUrl": "https://unstop.com/hackathons",
+    "techStack": ["Next.js", "Python", "Gemini API", "Tailwind CSS", "Firebase"],
+    "tracks": ["AI-First Productivity Apps", "Rapid Full-Stack Prototypes"],
+    "rubric": { "shippingSpeed": "Clean UX and live working workflow shipped fast" },
+    "archetypes": [{ "title": "Role 1: AI Workflow Builder", "desc": "Combines LLM prompts with polished product UI." }]
+  },
+  {
+    "id": "mlh-ghw-beginners-2027",
+    "title": "MLH Global Hack Week: Beginners",
+    "headline": "Week-Long Global Virtual Buildathon, Workshops & Portfolio Projects",
+    "organizer": "Major League Hacking (MLH)",
+    "category": "fullstack",
+    "region": "global",
+    "mode": "Online (Global \u00b7 Jan 8\u201315, 2027)",
+    "regStatus": "open",
+    "prizePool": "MLH Swag Kits, Cloud Credits & Guild Rewards",
+    "deadline": "2027-01-15",
+    "tier": "OFFICIAL MLH GLOBAL HACK WEEK",
+    "featured": false,
+    "summary": "Running January 8\u201315, 2027 worldwide, featuring live mentor workshops, mini-challenges, and portfolio-ready builds for student hackers.",
+    "portalUrl": "https://mlh.io",
+    "techStack": ["Python", "JavaScript", "HTML/CSS", "React", "GitHub"],
+    "tracks": ["Beginner Full-Stack Projects", "First-Time AI Integrations"],
+    "rubric": { "learning": "Hands-on shipping and clean documentation" },
+    "archetypes": [{ "title": "Role 1: Emerging Builder", "desc": "Builds and deploys a clean end-to-end project." }]
+  },
+  {
+    "id": "tamuhack-2027",
+    "title": "TAMUhack 2027",
+    "headline": "Flagship MLH Hackathon with Gemini, Cursor & Sponsor Hardware Tracks",
+    "organizer": "TAMUhack & Major League Hacking (MLH)",
+    "category": "ai",
+    "region": "global",
+    "mode": "In-Person / MLH Season (Mid-Jan 2027)",
+    "regStatus": "open",
+    "prizePool": "Hardware Prizes, Keyboards, Swag & API Bounties",
+    "deadline": "2027-01-18",
+    "tier": "OFFICIAL MLH FLAGSHIP UNIVERSITY HACKATHON",
+    "featured": false,
+    "summary": "Mid-January 2027 MLH flagship university hackathon featuring Gemini API, AI devtools, and hardware sponsor tracks.",
+    "portalUrl": "https://mlh.io",
+    "techStack": ["Gemini API", "Python", "React", "TypeScript", "Next.js"],
+    "tracks": ["AI Developer Tools", "Consumer & Student Productivity"],
+    "rubric": { "polish": "Clean UX paired with reliable sponsor API integration" },
+    "archetypes": [{ "title": "Role 1: Full-Stack AI Engineer", "desc": "Ships fast API pipelines and interactive web UX." }]
+  },
+  {
+    "id": "hacktitan-2027",
+    "title": "HackTitan 2027",
+    "headline": "Beginner-Friendly Databases, DevOps & Cloud Engineering Sprint",
+    "organizer": "HackTitan / Devpost",
+    "category": "fullstack",
+    "region": "global",
+    "mode": "Online (Global \u00b7 Feb 2\u20134, 2027)",
+    "regStatus": "open",
+    "prizePool": "$10,000 USD Cash & Cloud Credits",
+    "deadline": "2027-02-04",
+    "tier": "GLOBAL $10K CLOUD & DATABASES HACKATHON",
+    "featured": false,
+    "summary": "Running February 2\u20134, 2027 online via Devpost with $10,000 in prizes across databases, DevOps automation, and developer tooling.",
+    "portalUrl": "https://devpost.com/hackathons",
+    "techStack": ["PostgreSQL", "Docker", "Kubernetes", "Python", "TypeScript"],
+    "tracks": ["Databases & Telemetry", "DevOps Automation & Cloud Tooling"],
+    "rubric": { "reliability": "Automated deployments, clean schema, and monitoring" },
+    "archetypes": [{ "title": "Role 1: Backend & DevOps Engineer", "desc": "Builds containerized APIs and database pipelines." }]
+  },
+  {
+    "id": "mlh-ghw-agents-2027",
+    "title": "MLH Global Hack Week: Agents",
+    "headline": "Autonomous AI Agents, Tool Use & Automation Week",
+    "organizer": "Major League Hacking (MLH)",
+    "category": "ai",
+    "region": "global",
+    "mode": "Online (Global \u00b7 Feb 5\u201311, 2027)",
+    "regStatus": "open",
+    "prizePool": "MLH Season Honors, Swag & API Compute Credits",
+    "deadline": "2027-02-11",
+    "tier": "OFFICIAL MLH AI AGENTS WEEK",
+    "featured": true,
+    "summary": "Running February 5\u201311, 2027 worldwide, centered on multi-step AI agents, structured tool calling, and automated developer workflows.",
+    "portalUrl": "https://mlh.io",
+    "techStack": ["Python", "TypeScript", "Gemini API", "LangGraph", "MCP"],
+    "tracks": ["Autonomous Coding & Research Agents", "Workflow Automation"],
+    "rubric": { "reliability": "Deterministic agent tool loops and transparent execution" },
+    "archetypes": [{ "title": "Role 1: AI Agent Engineer", "desc": "Implements tool-calling agents and verification guardrails." }]
+  },
+  {
+    "id": "doubleslash-5-ju-2027",
+    "title": "doubleSlash 5.0 \u2014 IEEE Jadavpur",
+    "headline": "Jadavpur University's Flagship Hybrid Campus Hackathon",
+    "organizer": "IEEE Student Branch Jadavpur University / Devfolio",
+    "category": "fullstack",
+    "region": "india",
+    "mode": "Hybrid / On-Campus (Kolkata \u00b7 Feb 27\u201328, 2027)",
+    "regStatus": "open",
+    "prizePool": "Cash Pool, Swag & IEEE Recognition",
+    "deadline": "2027-02-28",
+    "tier": "EAST INDIA PREMIER UNIVERSITY HACKATHON",
+    "featured": false,
+    "summary": "Hosted February 27\u201328, 2027 by IEEE Jadavpur University in Kolkata for 3\u20134 member teams building AI, FinTech, Web3, and sustainability software.",
+    "portalUrl": "https://devfolio.co/hackathons",
+    "techStack": ["Next.js", "Python", "Firebase", "Solidity", "PyTorch"],
+    "tracks": ["Applied AI & EdTech", "FinTech, Web3 & Civic Innovation"],
+    "rubric": { "execution": "End-to-end working product pitched live to judges" },
+    "archetypes": [{ "title": "Role 1: Full-Stack Product Dev", "desc": "Delivers responsive UI and tested backend workflows." }]
+  },
+  {
+    "id": "electrothon-9-nith-2027",
+    "title": "Electrothon 9.0 \u2014 NIT Hamirpur",
+    "headline": "NIT Hamirpur's 9th Annual Campus Hackathon (Mar 5\u20137, 2027)",
+    "organizer": "SPEC NIT Hamirpur / Devfolio",
+    "category": "hardware",
+    "region": "india",
+    "mode": "In-Person (Hamirpur, HP \u00b7 Mar 5\u20137, 2027)",
+    "regStatus": "open",
+    "prizePool": "Cash Prizes, Hardware Kits & Partner Bounties",
+    "deadline": "2027-03-07",
+    "tier": "TIER-1 NIT FLAGSHIP HACKATHON",
+    "featured": true,
+    "summary": "Taking place March 5\u20137, 2027 at NIT Hamirpur for teams of 2\u20134 builders across embedded hardware, IoT, AI/ML, and open innovation tracks.",
+    "portalUrl": "https://devfolio.co/hackathons",
+    "techStack": ["ESP32", "Python", "React", "PyTorch", "C++"],
+    "tracks": ["Hardware & Smart Systems", "AI/ML & Open Innovation"],
+    "rubric": { "engineering": "Live hardware/software integration and stability" },
+    "archetypes": [{ "title": "Role 1: Embedded & AI Engineer", "desc": "Connects edge hardware sensors with cloud dashboards." }]
+  },
+  {
+    "id": "duhacks-6-nadiad-2027",
+    "title": "DUHacks 6.0 \u2014 DDU Nadiad",
+    "headline": "36-Hour Gujarat Hybrid Student Hackathon (Mar 13\u201314, 2027)",
+    "organizer": "GDG DDU / Devfolio",
+    "category": "ai",
+    "region": "india",
+    "mode": "Hybrid 36-Hr (Nadiad, Gujarat \u00b7 Mar 13\u201314, 2027)",
+    "regStatus": "open",
+    "prizePool": "Cash Bounties, Cloud Credits & Devfolio Swag",
+    "deadline": "2027-03-14",
+    "tier": "WEST INDIA 36-HR HYBRID HACKATHON",
+    "featured": false,
+    "summary": "Scheduled March 13\u201314, 2027 at Dharmsinh Desai University (Nadiad) for solo hackers or teams up to 4 across Web, Mobile, AI, and Web3.",
+    "portalUrl": "https://devfolio.co/hackathons",
+    "techStack": ["Flutter", "Next.js", "Python", "Firebase", "Gemini API"],
+    "tracks": ["AI & Campus Tooling", "Web3 & Open Innovation"],
+    "rubric": { "impact": "Polished user flow and working deployed demo" },
+    "archetypes": [{ "title": "Role 1: Mobile & AI Builder", "desc": "Ships cross-platform UI with Gemini intelligence." }]
+  },
+  {
+    "id": "amazon-hackon-2027",
+    "title": "Amazon HackOn 2027",
+    "headline": "Annual Flagship Coding & Product Build Challenge with SDE PPIs",
+    "organizer": "Amazon India / Unstop",
+    "category": "fullstack",
+    "region": "india",
+    "mode": "Online (All India)",
+    "regStatus": "open",
+    "prizePool": "Cash Awards + Amazon SDE Internships & PPIs",
+    "deadline": "2027-04-30",
+    "tier": "TIER-1 CORPORATE INDIA HIRING HACKATHON",
+    "featured": true,
+    "summary": "Amazon's annual pan-India student engineering competition opening spring 2027 on Unstop, progressing from coding rounds into scalable prototype building and SDE PPI opportunities.",
+    "portalUrl": "https://unstop.com/hackathons",
+    "techStack": ["Java / C++", "Python", "AWS", "React", "Distributed Systems"],
+    "tracks": ["Scalable Commerce & Cloud", "Applied AI & Developer Reliability"],
+    "rubric": { "systemDesign": "Algorithmic efficiency, clean architecture, and cloud scale" },
+    "archetypes": [{ "title": "Role 1: Systems & Algorithms Engineer", "desc": "Solves high-throughput DSA and designs resilient AWS microservices." }]
+  },
+  {
+    "id": "ethglobal-lisbon-2027",
+    "title": "ETHGlobal Lisbon 2027",
+    "headline": "European Autumn Ethereum Finale + Pragma Lisbon (Oct 14\u201316, 2027)",
+    "organizer": "ETHGlobal International Foundation",
+    "category": "web3",
+    "region": "global",
+    "mode": "In-Person (Lisbon, Portugal)",
+    "regStatus": "open",
+    "prizePool": "$150,000+ USDC Bounties & Global Finale Tracks",
+    "deadline": "2027-10-16",
+    "tier": "GLOBAL SEASON FINALE ETHEREUM HACKATHON",
+    "featured": false,
+    "summary": "Scheduled October 14\u201316, 2027 with Pragma Lisbon on October 15, closing out the 2027 ETHGlobal circuit with Classic and Continuity developer tracks.",
+    "portalUrl": "https://ethglobal.com",
+    "techStack": [
+      "Solidity",
+      "Rust",
+      "ZK-VM",
+      "Foundry",
+      "TypeScript"
+    ],
+    "tracks": [
+      "\u2699\ufe0f Protocol Infrastructure & ZK-VMs",
+      "\ud83c\udf0d Public Goods, DePIN & Climate Coordination",
+      "\ud83d\ude80 Continuity Track (Advancing Production Open-Source Repositories)"
+    ],
+    "rubric": {
+      "technicalDepth": "Clean protocol innovation or verified continuity pull requests",
+      "openSourceImpact": "Reusable developer tooling and clear architectural docs"
+    },
+    "archetypes": [
+      {
+        "title": "Role 1: Protocol & ZK Infrastructure Architect",
+        "desc": "Ships verifiable rollup tooling, indexers, or ZK circuits."
+      }
+    ]
+  }
+];
+    initNews();
 
         let activeTeamFilter = 'all';
     let localUser = null;

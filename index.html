@@ -4066,7 +4066,7 @@
           <div class="page-heading" style="display:flex; justify-content:space-between; align-items:flex-end; gap:12px; flex-wrap:wrap;">
             <div>
               <h2>Hackathons</h2>
-              <p>Explore upcoming hackathons, open AI dossiers, or start a team.</p>
+              <p>Check deadlines, read preparation guides and find teammates.</p>
             </div>
             <a class="dashboard-btn" href="newtonslobby://campus/hackathons">Open in app</a>
           </div>
@@ -6724,10 +6724,16 @@
     document.addEventListener('visibilitychange',refreshEvents);
     window.addEventListener('online',refreshEvents);
     setInterval(refreshEvents,1800000);
+    // Between network checks, keep registration status and expiry tied to the clock.
+    let lastEventState = '';
+    setInterval(() => {
+      if (document.hidden) return;
+      const current = getCombinedHackathons().map(h=>h.id + h.regStatus).join('|');
+      if (current !== lastEventState) { lastEventState = current; initNews(); }
+    },30000);
     setTimeout(refreshEvents,0);
 
     function renderNewsSpotlight() {
-      const todayMs = Date.now();
       const sp = getCombinedHackathons()[0];
       const el = document.getElementById('news-spotlight');
       if (!el) return;
@@ -6817,6 +6823,7 @@
             </div>
             <div class="nc-title">${esc(h.title)}</div>
             <div class="nc-organizer">${esc(h.organizer)}</div>
+              <p class="nc-desc">Application deadline · ${esc(h.deadline)}</p>
             <div class="nc-headline">${esc(h.headline)}</div>
             <p class="nc-desc">${esc(h.summary)}</p>
 
@@ -6842,7 +6849,7 @@
                 </button>
               </div>
               <a href="${esc(h.portalUrl)}" target="_blank" rel="noopener" style="font-size:0.75rem; color:var(--c-lime); text-decoration:none; font-weight:700;" onclick="event.stopPropagation();">
-                Official Portal ↗
+                Organizer page ↗
               </a>
             </div>
           </article>

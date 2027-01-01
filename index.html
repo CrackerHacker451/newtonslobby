@@ -4076,8 +4076,12 @@
           <div class="hx-toolbar">
             <label class="hx-search">
               <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
-              <input id="news-search" aria-label="Search hackathons" type="search" placeholder="Search events, topics or cities" oninput="filterNews()">
+              <input id="news-search" aria-label="Search hackathons" type="search" placeholder="Search hackathons" oninput="filterNews()">
             </label>
+            <button type="button" aria-expanded="false" id="hx-filters" class="hx-button" aria-controls="news-filter-region news-filter-domain news-filter-mode" onclick="this.setAttribute('aria-expanded',this.getAttribute('aria-expanded')!=='true')">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6m4 0h8M3 17h10m4 0h4"/><circle cx="11" cy="6" r="2"/><circle cx="15" cy="17" r="2"/></svg>
+              <span id="hx-filters-label">Filters</span>
+            </button>
             <select id="news-filter-region" aria-label="Region" onchange="filterNews()">
               <option value="all">All regions</option><option value="india">India</option><option value="global">Global</option>
             </select>
@@ -6751,6 +6755,7 @@
         if (!match) return item;
         return {
           ...item,
+          catalogExtras: true,
           headline: item.headline || match.headline,
           summary: (item.summary && item.summary !== 'Check the organizer page for the full brief.') ? item.summary : (match.summary || item.summary),
           prizePool: (item.prizePool && item.prizePool !== 'Check prize terms') ? item.prizePool : (match.prizePool || item.prizePool),
@@ -6851,6 +6856,8 @@
       const field = key => hxById('news-filter-'+key)?.value || 'all';
       const q = (hxById('news-search')?.value || '').trim().toLowerCase();
       const region = field('region'), domain = field('domain'), mode = field('mode');
+      const filters = [region,domain,mode].filter(v=>v!=='all').length;
+      hxById('hx-filters-label').textContent = filters ? 'Filters ('+filters+')' : 'Filters';
       const rows = getAllHackathons();
       const now = Date.now();
       hxById('hx-saved-count').textContent = rows.filter(h => hxSaved.has(h.id)).length;
@@ -6906,7 +6913,7 @@
         <div class="hx-top">
           <div class="hx-date" aria-hidden="true"><small>${esc(month)}</small>${esc(day)}</div>
           <div class="hx-meta"><span>${esc(h.curated?'Curated · verify dates':h.tier)}</span>
-          <strong>${esc(h.start ? h.mode : 'Application deadline')}</strong></div>${hxSaveButton(h)}
+          <strong>${esc(h.start ? h.mode : h.closes ? 'Application deadline' : 'Check dates')}</strong></div>${hxSaveButton(h)}
         </div>
         <h3>${esc(h.title)}</h3>
         <p>${esc(h.headline)}</p>
@@ -6939,13 +6946,14 @@
       ];
       const facts = [
         ['Application deadline',h.deadline],['Format',h.mode],['Team size',h.teamSize || 'Confirm with organizer'],
-        ['Prizes',h.prizePool],['Source',h.curated?'Curated listing · verify details':h.tier],['Last checked',h.checked]
+        ['Prizes',h.prizePool],['Source',h.curated?'Curated listing · verify details':h.catalogExtras?h.tier+' + curated catalog':h.tier],['Last checked',h.checked]
       ];
       hxById('hackathon-dossier-content').innerHTML = `<article data-event="${esc(h.id)}" class="hx-detail">
         <div class="hx-guide-head"><div><span class="hx-eyebrow">${esc(h.organizer)}</span>
           <h2 tabindex="-1" id="hx-guide-heading">${esc(h.title)}</h2><p>${esc(h.headline)}</p></div>${hxSaveButton(h)}</div>
         <div class="hx-columns"><div class="hx-panel">
           <h3>About the event</h3><p>${esc(h.summary)}</p>
+          ${h.catalogExtras||h.curated?'<p class="hx-note">Check tracks and prizes with the organizer. Some details come from the curated catalog.</p>':''}
           ${h.tracks.length ? `<h4>Tracks</h4><ul>${h.tracks.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}
           ${h.techStack.length ? `<h4>Suggested tools</h4><p>${esc(h.techStack.join(' · '))}</p>`:''}
           <h3>Preparation guide</h3>

@@ -83,7 +83,7 @@
 .hx-panel ul {padding-left:20px}
 .hx-panel .hx-primary {width:100%;margin:22px 0 8px}
 .hx-step {display:flex;gap:16px;padding:16px 0;border-top:1px solid var(--hx-line)}
-.hx-step b {color:var(--hx-mint);font-variant-numeric:tabular-nums}
+.hx-step b {flex:none;white-space:nowrap;color:var(--hx-mint);font-variant-numeric:tabular-nums}
 .hx-step strong {display:block;margin-bottom:6px}
 @media(max-width:850px){
   #section-hackathons .hx-toolbar {grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -106,4 +106,31 @@
   #section-hackathons :is(.hx-panel,.hx-card) {padding:16px}
   #section-hackathons .hx-feature .hx-button {font-size:13px;padding:8px}
   .hx-eyebrow {font-size:11px;letter-spacing:.045em}
+}
+
+/* Keep floating seasonal controls off of event actions and deadlines. */
+body:has(#section-hackathons.active) #santa-spiderman-widget {display:none}
+#section-hackathons .hx-detail .hx-note {margin-top:12px;color:#e5cd9b;font-size:14px}
+#section-hackathons #hx-filters {display:none}
+#hx-refresh[aria-busy=true] {opacity:.6}
+@media(max-width:620px) {
+  #section-hackathons .hx-toolbar {grid-template-columns:minmax(0,1fr) auto}
+  #section-hackathons .hx-search {grid-column:1;padding:8px 10px}
+  #section-hackathons #hx-filters {display:flex;padding:8px 10px}
+  #hx-filters svg {width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8}
+  #section-hackathons .hx-toolbar select {grid-column:1/-1;font-size:16px;padding:8px 12px}
+  #hx-filters[aria-expanded=false] ~ select {display:none}
+  .hx-feature-body {padding:17px}
+  #section-hackathons .hx-feature .hx-actions {gap:6px}
+  #section-hackathons .hx-feature .hx-button {padding:8px 6px}
+  #section-hackathons .hx-feature .hx-eyebrow {letter-spacing:0;gap:5px;font-size:11px}
+  #section-hackathons .hx-detail dl {display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  #section-hackathons .hx-detail dt {margin:0}
+  #section-hackathons .hx-detail dd {font-size:14px}
+}
+@media(max-width:360px){
+  #section-hackathons .hx-heading h2 {font-size:27px}
+  #section-hackathons .hx-heading .hx-actions {gap:5px}
+  #section-hackathons .hx-heading a {font-size:12px;padding:6px}
+  #section-hackathons .hx-search input {font-size:14px}
 }

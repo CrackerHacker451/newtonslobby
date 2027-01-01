@@ -1,0 +1,28 @@
+name: Hackathon layout checks
+on:
+  pull_request:
+    paths:
+      - 'index.html'
+      - 'campus.css'
+      - 'hackathons.css'
+      - 'tests/hackathon*'
+      - '.github/workflows/hackathon-layout.yml'
+permissions:
+  contents: read
+jobs:
+  responsive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node --test tests/hackathon-feed.test.cjs
+      - run: pip install playwright==1.55.0
+      - run: python tests/hackathon_layout.py
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hackathon-previews
+          path: previews/*.png
+          retention-days: 5

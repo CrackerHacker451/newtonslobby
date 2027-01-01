@@ -712,13 +712,15 @@ async function hydrateRooms(snap) {
 
 function hydrateSquadRooms(snap) {
   squadRooms = snap.docs
-    .filter(item => typeof item.data()?.title === 'string')
     .map(item => {
-      const d = item.data();
+      const d = item.data() || {};
+      const title = [d.displayTitle, d.name, d.title]
+        .find(v => typeof v === 'string' && v.trim())?.trim();
+      if (!title) return null;
       return {
         id: item.id,
         kind: 'squad',
-        title: d.title,
+        title,
         subtitle: d.hackathonName || 'Squad Channel',
         isGroup: true,
         participants: Array.isArray(d.members) ? d.members : [],
@@ -726,7 +728,8 @@ function hydrateSquadRooms(snap) {
         unread: 0,
         lastMs: toMs(d.createdAt)
       };
-    });
+    })
+    .filter(Boolean);
   renderSidebar();
 
   if (pendingRoomId) {

@@ -50,6 +50,16 @@ def check(browser,width):
             assert page.locator('#section-hackathons').evaluate(
                 'el => el.scrollWidth <= el.clientWidth + 1'), f'Content overflows at {width}px'
         fits()
+        if width <= 620:
+            toggle = page.locator('#hx-filters')
+            toggle.click()
+            expect(page.locator('#news-filter-mode')).to_be_visible()
+            page.locator('#news-filter-mode').select_option('in-person')
+            expect(toggle).to_have_text('Filters (1)')
+            fits()
+            page.locator('#news-filter-mode').select_option('all')
+            toggle.click()
+        expect(page.locator('#santa-spiderman-widget')).not_to_be_visible()
         spotlight.locator('.hx-save').click()
         page.locator('[data-view="saved"]').click()
         expect(page.locator('.hx-card')).to_have_count(1)
